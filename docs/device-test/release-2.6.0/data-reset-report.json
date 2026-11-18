@@ -1,0 +1,27 @@
+{
+  "at": "2026-11-18T05:53:50.236Z",
+  "deleted": {
+    "revision": 437,
+    "users": 12,
+    "activities": 9,
+    "materials": 16,
+    "versions": 7,
+    "uploads": 40,
+    "avatarUploads": 4,
+    "tasks": 15,
+    "activeTasks": 0,
+    "ledger": 44,
+    "frozenUsers": 0
+  },
+  "legacyDeleted": {
+    "Topic": 4,
+    "Member": 4,
+    "Material": 19,
+    "Article": 2
+  },
+  "preservedAccounts": 12,
+  "preservedLedger": 44,
+  "preservedAvatars": 4,
+  "gradeHashesUnchanged": true,
+  "configUnchanged": true
+}
