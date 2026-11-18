@@ -39,8 +39,8 @@ export function quoteBilling(q:Row,inputBound:number):Row {
  const maxCost=layoutCost+BigInt(inputBound)*BigInt(c.writingInputCentsPerMillion)+BigInt(c.maxOutput)*BigInt(c.writingOutputCentsPerMillion)+BigInt(q.uncached.length)*BigInt(c.visionImageMaxCents)*BigInt(1000000)
  // Estimate from content bytes and target length, without a separate paid model call.
  const sourceBytes=Buffer.byteLength(JSON.stringify(q.snapshot),'utf8')
- const estimateInput=Math.min(inputBound,Math.ceil(sourceBytes/2)+1500+q.uncached.length*1000)
- const estimateOutput=Math.min(c.maxOutput,Math.ceil(q.length*(q.kind==='layout'?4:2))+500)
+ const estimateInput=Math.min(inputBound,q.estimatedInputTokens??(Math.ceil(sourceBytes/2)+1500+q.uncached.length*1000))
+ const estimateOutput=Math.min(c.maxOutput,q.estimatedOutputTokens??(Math.ceil(q.length*(q.kind==='layout'?4:2))+500))
  const estimateLayoutCost=q.withLayout?BigInt(Math.min(q.layoutInputBound,q.length*3+q.snapshot.materials.reduce((n:number,m:Row)=>n+m.images.length,0)*1500+2500))*BigInt(c.writingInputCentsPerMillion)+BigInt(Math.min(c.layoutMaxOutput,q.length*3+2000))*BigInt(c.writingOutputCentsPerMillion):BigInt(0)
  const estimateCost=estimateLayoutCost+BigInt(estimateInput)*BigInt(c.writingInputCentsPerMillion)+BigInt(estimateOutput)*BigInt(c.writingOutputCentsPerMillion)+BigInt(q.uncached.length)*BigInt(c.visionImageMaxCents)*BigInt(1000000)
  return {billingMode:'usage',price:pointsForCost(maxCost,c),estimatedPoints:pointsForCost(estimateCost,c),billingRates:{pointsPerYuan:c.pointsPerYuan,serviceMarkupBps:c.serviceMarkupBps,inputCentsPerMillion:c.writingInputCentsPerMillion,outputCentsPerMillion:c.writingOutputCentsPerMillion,cacheInputCentsPerMillion:c.writingCacheInputCentsPerMillion??c.writingInputCentsPerMillion}}

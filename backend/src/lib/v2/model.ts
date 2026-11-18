@@ -44,7 +44,7 @@ export function articleForRole(a:Row,role:string){return role==='participant'?a.
 export function activityView(a: Row, uid: string, s: State) {
  const m = member(a, uid), manager = m.role !== 'participant', readable = articleForRole(a,m.role)
  return { imageLimit: imageLimits(s).maxActivityImages, batchImageLimit: imageLimits(s).maxImages, imageCount: s.uploads.filter(x=>x.activityId===a.id&&!x.deleted&&x.used).length, id: a.id, name: a.name, description: a.description, announcement: a.announcement, status: a.status, revision: a.revision,
-   role: m.role, aiAuthorized: m.role === 'owner' || !!m.ai, aiPaused: a.aiPaused,
+   formed:!!a.finalId, role: m.role, aiAuthorized: m.role === 'owner' || !!m.ai, aiPaused: a.aiPaused,
    inviteCode: manager ? a.inviteCode : undefined, memberCount: a.members.filter((x: Row) => !x.removed).length,
    materialCount: a.materials.filter((x: Row) => !x.withdrawn).length, articleStatus: readable?.status==='draft'?'draft':a.publishedVersion===a.finalId&&a.publishedAt?'published':a.finalId?'final':'none',
    latestTask: manager ? s.tasks.filter(t=>t.activityId===a.id).slice(-1).map(t=>({id:t.id,stage:t.stage}))[0] : undefined,

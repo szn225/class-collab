@@ -10,6 +10,21 @@ const requestId = () => 'r_' + Date.now().toString(36) + '_' + Math.random().toS
 const reads=new Set(['account.articles','public.article','me','activities.list','activity.get','materials.list','members.list','article.get','articles.list','points.list','grades.students.list','grades.workspace.get'])
 const inflight=new Map(),snapshots=new Map()
 const snapshotReads=new Set(['activities.list','activity.get','materials.list','article.get','account.articles'])
+const stableImages=new Map()
+let imageScope=''
+function stabilizeImages(value,scope){
+ if(imageScope!==scope){stableImages.clear();imageScope=scope}
+ if(!value||typeof value!=='object')return value
+ for(const key of Object.keys(value)){
+  const url=value[key]
+  if((key==='url'||key==='avatarUrl')&&typeof url==='string'&&url.includes('/object/sign/')){
+   const path=url.split('?')[0],cached=stableImages.get(path),now=Date.now()
+   if(cached&&now-cached.at<240000)value[key]=cached.url
+   else{stableImages.set(path,{url,at:now});if(stableImages.size>200)stableImages.delete(stableImages.keys().next().value)}
+  }else if(url&&typeof url==='object')stabilizeImages(url,scope)
+ }
+ return value
+}
 let snapshotEpoch=0
 const clone=value=>value===undefined?value:JSON.parse(JSON.stringify(value))
 function readKey(command,data={}){const state=getApp().globalData;return JSON.stringify([state.baseUrl,state.sessionToken||'',command,data])}
@@ -33,7 +48,7 @@ function call(command, data = {}, operationId) {
       header: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sessionToken },
       success(res) {
         if ((app.globalData.sessionToken || '') !== sessionToken) return reject(new Error('账号已切换，请重新操作'))
-        if (res.statusCode >= 200 && res.statusCode < 300 && res.data && res.data.ok){if(key&&snapshotReads.has(command)&&epoch===snapshotEpoch){snapshots.set(key,{value:clone(res.data.data),at:Date.now()});if(snapshots.size>60)snapshots.delete(snapshots.keys().next().value)}return resolve(res.data.data)}
+        if (res.statusCode >= 200 && res.statusCode < 300 && res.data && res.data.ok){stabilizeImages(res.data.data,JSON.stringify([app.globalData.baseUrl,sessionToken]));if(key&&snapshotReads.has(command)&&epoch===snapshotEpoch){snapshots.set(key,{value:clone(res.data.data),at:Date.now()});if(snapshots.size>60)snapshots.delete(snapshots.keys().next().value)}return resolve(res.data.data)}
         if([401,403,404].includes(res.statusCode))clearSnapshots()
         const error = new Error(res.data && res.data.error || '服务暂不可用，请稍后重试')
         error.status = res.statusCode; error.code = res.data && res.data.code; error.command=command

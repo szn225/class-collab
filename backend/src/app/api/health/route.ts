@@ -3,5 +3,5 @@ import { readState } from '@/lib/v2/store'
 import { timedResponse } from '@/lib/v2/timing'
 export const dynamic='force-dynamic'
 export const runtime='nodejs'
-const features={aiLayout:true,bundledGeneration:true,wholePointBilling:true,automaticMemberReading:true,publicArticleReader:true,explicitMaterialSelection:true,configurableActivityImages:true,memberRejoin:true,manualRejoinCode:true}
-export function GET(){return timedResponse(async()=>{try{await readState();return NextResponse.json({ok:true,database:'connected',version:2,features,build:'2026-11-18.2'},{headers:{'Cache-Control':'no-store'}})}catch{return NextResponse.json({ok:false,database:'unavailable',version:2,features,build:'2026-11-18.2'},{status:503,headers:{'Cache-Control':'no-store'}})}})}
+const features={aiLayout:true,bundledGeneration:true,wholePointBilling:true,automaticMemberReading:true,publicArticleReader:true,explicitMaterialSelection:true,configurableActivityImages:true,memberRejoin:true,manualRejoinCode:true,formedArticleCount:true,contentBoundQuote:true}
+export function GET(){return timedResponse(async()=>{try{await readState();return NextResponse.json({ok:true,database:'connected',version:2,features,build:'2026-11-18.3'},{headers:{'Cache-Control':'no-store'}})}catch{return NextResponse.json({ok:false,database:'unavailable',version:2,features,build:'2026-11-18.3'},{status:503,headers:{'Cache-Control':'no-store'}})}})}
