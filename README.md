@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-截至 2026-11-15，仓库小程序版本为 **2.5.9**，包含本轮交互优化及头像昵称授权排查；最近手机预览为 **2.5.8**，微信开发版最近上传记录为 **2.5.5**。本轮未提交小程序代码审核或正式发布；用户隐私保护指引已补齐并提交，提交后显示审核中。详细依据和验收边界统一见 [版本状态](docs/STATUS.md)。
+截至 2026-11-18，已整理 **2.5.25 发布候选版**，包含共创界面、分享、资料与成员重新加入升级；全量回归和成绩模块测试通过，发布包已准备。后台当前线上构建为 **2026-11-18.2**。本次未提交微信审核或正式发布小程序，详细记录见 [版本状态](docs/STATUS.md) 和 [发布说明](docs/device-test/release-2.5.25/README.md)。
 
 ## 工程结构
 
@@ -40,7 +40,7 @@ npm --prefix backend run dev
 以下命令在仓库根目录运行，具体覆盖范围见各开发指南：
 
 ```sh
-npm --prefix backend test
+npm --prefix backend run test:all
 npm --prefix backend run test:grades:unit
 npm --prefix backend run typecheck:mini
 npm --prefix backend run build

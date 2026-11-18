@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-18",
+  "release": "2.5.25",
+  "nodeRunner": {
+    "tests": 120,
+    "passed": 120,
+    "failed": 0
+  },
+  "gradesUnit": {
+    "tests": 96,
+    "passed": 96
+  },
+  "miniTypecheck": "passed",
+  "backendBuild": "passed",
+  "wechatReviewSubmitted": false,
+  "cleanup": "intermediate release-2.5.13 through 2.5.24 and page-review/2026-11-17 removed; final evidence consolidated"
+}

@@ -9,7 +9,7 @@ import { readState, transaction } from '@/lib/v2/store'
 import { wechatIdentity, privateHash, adminPassword } from '@/lib/v2/identity'
 import { listLegacy, readLegacy, bindLegacy } from '@/lib/v2/legacy'
 import { inviteQr } from '@/lib/v2/qrcode'
-import { uploadUrl, signedImage, verifyUpload } from '@/lib/v2/storage'
+import { uploadUrl, createImageSigner, verifyUpload } from '@/lib/v2/storage'
 import { runTask, providerReady, cleanupUploads } from '@/lib/v2/worker'
 export const runtime='nodejs'
 export const dynamic='force-dynamic'
@@ -17,6 +17,7 @@ export const maxDuration=300
 function response(data:any,status=200){return NextResponse.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})}
 async function handle(request:NextRequest,{params}:{params:{path:string[]}}){
  try{
+  const signedImage=createImageSigner()
   const command=params.path.join('.')
   if(command==='worker'){
    ensure(process.env.CRON_SECRET&&request.headers.get('authorization')===`Bearer ${process.env.CRON_SECRET}`,'未授权',401)
@@ -43,7 +44,7 @@ async function handle(request:NextRequest,{params}:{params:{path:string[]}}){
   if(command==='admin.legacy.list'){const s=await readState();authenticate(s,c,true);return response({ok:true,data:await listLegacy()})}
   if(command==='admin.legacy.bind'){const s=await readState();authenticate(s,c,true);ensure(typeof b.oldUserId==='string'&&typeof b.userId==='string'&&typeof b.reason==='string'&&b.reason.trim(),'请填写历史账号、目标账号和核验依据');const old=s.users.find(x=>x.legacyUserId===b.oldUserId);if(old){ensure(old.id===b.userId,'历史账号已绑定至其他用户',409);return response({ok:true,data:{bound:true,alreadyBound:true}})}const source=await readLegacy(b.oldUserId);return response({ok:true,data:await transaction(s=>bindLegacy(s,b,source,c.now))})}
   if(command==='invite.qr'){
-   const s=await readState(),u=authenticate(s,c),a=s.activities.find(x=>x.id===b.activityId);ensure(a,'活动不存在',404);const m=a.members.find((m:any)=>m.userId===u.id&&!m.removed);ensure(m&&m.role!=='participant'&&a.status!=='archived','无邀请管理权限',403);await transaction(s=>rate(s,'qr:'+u.id,10,3600000,c.now));return response({ok:true,data:await inviteQr(a.inviteCode)})
+   const s=await readState(),u=authenticate(s,c),a=s.activities.find(x=>x.id===b.activityId);ensure(a,'活动不存在',404);const m=a.members.find((m:any)=>m.userId===u.id&&!m.removed);ensure(m&&m.role!=='participant'&&a.status!=='archived','无邀请管理权限',403);await transaction(s=>rate(s,'qr:'+u.id,10,3600000,c.now));return response({ok:true,data:await inviteQr(a.inviteCode,b.environment)})
   }
   if(command==='task.start'){
    const s=await readState(),u=authenticate(s,c),q=s.quotes.find(x=>x.id===b.quoteId&&x.userId===u.id);ensure(q,'报价不存在');providerReady(q.uncached.length,q.visionEnabled===true)
@@ -64,6 +65,7 @@ async function handle(request:NextRequest,{params}:{params:{path:string[]}}){
   if(command==='upload.prepare'||command==='profile.avatar.prepare')return response({ok:true,data:{...data,url:await uploadUrl(data.path)}})
   const profile=command==='auth.login'?data.user:['me','profile.update'].includes(command)?data:command==='points.list'?data.user:null
   if(profile){const path=profile.avatarPath;delete profile.avatarPath;if(path){try{profile.avatarUrl=await signedImage(path,3600,3500);profile.avatarExpiresAt=Date.now()+3600000}catch{profile.avatarUrl='';profile.avatarExpiresAt=0}}}
+  if(command==='members.list')await Promise.all(data.map(async(item:any)=>{const path=item.avatarPath;delete item.avatarPath;if(path){try{item.avatarUrl=await signedImage(path,3600,3500)}catch{item.avatarUrl=''}}}))
   if(command==='materials.list')await Promise.all(data.items.map(async(item:any)=>{const avatarPath=item.avatarPath;delete item.avatarPath;if(avatarPath){try{item.avatarUrl=await signedImage(avatarPath,3600,3500)}catch{item.avatarUrl=''}}if(item.images)item.images=await Promise.all(item.images.map(async(img:any)=>({...img,url:await signedImage(img.path)})))}))
   if(command==='article.get'&&data)data.images=await Promise.all(data.images.map(async(img:any)=>({...img,url:await signedImage(img.path)})))
   return response({ok:true,data})

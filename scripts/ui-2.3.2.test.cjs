@@ -24,7 +24,7 @@ assert.deepEqual([formatRankDelta(120).dir,formatRankDelta(120).icon,formatRankD
 assert.equal(formatRankDelta(0).icon,'minus')
 console.log('PASS progress uses upward arrow and regression uses downward arrow without changing rank math')
 let homePage;const homeApp={globalData:{sessionToken:'',userInfo:null}}
-vm.runInNewContext(fs.readFileSync('miniprogram/pages/home/index.js','utf8'),{Page:p=>homePage=p,require:()=>({stopDemo(){},count:()=>0}),getApp:()=>homeApp})
+vm.runInNewContext(fs.readFileSync('miniprogram/pages/home/index.js','utf8'),{Page:p=>homePage=p,require:()=>({stopDemo(){},count:()=>0,call:async()=>[]}),getApp:()=>homeApp})
 const homeCtx={setData(d){this.data={...this.data,...d}},data:{}}
 homePage.refresh.call(homeCtx);assert.equal(homeCtx.data.user,null)
 homeApp.globalData={sessionToken:'fixture-session',userInfo:{id:'u1',name:'测试用户'}};homePage.refresh.call(homeCtx);assert.equal(homeCtx.data.user.id,'u1')

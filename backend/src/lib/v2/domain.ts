@@ -35,7 +35,7 @@ export function execute(s:State,command:string,b:Row,c:Context):any {
  if(mutation){ensure(typeof b.requestId==='string'&&/^[a-zA-Z0-9_-]{12,100}$/.test(b.requestId),'缺少有效操作标识');requestKey=u.id+':'+command+':'+b.requestId;const old=s.requests.find(x=>x.key===requestKey);if(old){ensure(old.bodyHash===hash(JSON.stringify(b)),'重复请求参数不同',409);return old.result}}
  const run=():any=>{
  if(admin)return adminCommand(s,command,b,c,u)
- if(command==='service.capabilities')return {aiLayout:true,bundledGeneration:true,wholePointBilling:true,profileAvatar:true,automaticMemberReading:true,publicArticleReader:true,explicitMaterialSelection:true,configurableActivityImages:true,version:'2026-11-17.1'}
+ if(command==='service.capabilities')return {aiLayout:true,bundledGeneration:true,wholePointBilling:true,profileAvatar:true,automaticMemberReading:true,publicArticleReader:true,explicitMaterialSelection:true,configurableActivityImages:true,version:'2026-11-17.5'}
  if(command==='profile.avatar.prepare'){
   rate(s,'avatar:'+u.id,10,3600000,now)
   const size=Number(b.size);ensure(Number.isSafeInteger(size)&&size>0&&size<=1048576,'头像不能超过 1 MB');ensure(['image/jpeg','image/png','image/webp'].includes(b.mime),'仅支持 JPEG、PNG、WebP 头像')
@@ -69,11 +69,14 @@ export function execute(s:State,command:string,b:Row,c:Context):any {
  }
  if(command==='invite.preview'||command==='activity.join'){
   rate(s,'invite:'+u.id,30,3600000,now);const a=s.activities.find(x=>x.inviteCode===b.inviteCode);ensure(a,'邀请不存在或已失效',404,'INVITE')
-  const m=a.members.find((m:Row)=>m.userId===u.id);ensure(!m?.removed,'你已被移出该活动，请联系发起人',403)
-  if(command==='invite.preview')return {ownerName:s.users.find(x=>x.id===a.ownerId)?.name||'微信用户',id:a.id,name:a.name,description:a.description,status:a.status,joined:!!m,memberCount:a.members.filter((m:Row)=>!m.removed).length}
-  ensure(u.name,'请先填写显示姓名');if(!m){writable(a);a.members.push({userId:u.id,role:'participant',ai:false,joinedAt:now})}return activityView(a,u.id,s)
+  const m=a.members.find((m:Row)=>m.userId===u.id),joined=!!m&&!m.removed
+  if(command==='invite.preview')return {ownerName:s.users.find(x=>x.id===a.ownerId)?.name||'微信用户',id:a.id,name:a.name,description:a.description,status:a.status,joined,requiresManualCode:!!m?.removed&&b.entry!=='manual',memberCount:a.members.filter((m:Row)=>!m.removed).length}
+  ensure(!m?.removed||b.entry==='manual','你已被移出该活动，请联系管理员获取邀请码，在小程序中手动输入后重新加入',409,'REJOIN_CODE_REQUIRED');ensure(u.name,'请先填写显示姓名');if(!joined){writable(a);if(m){Object.assign(m,{removed:false,role:'participant',ai:false,joinedAt:now});audit(s,u.id,'activity.rejoin',a.id,'手动输入邀请码重新加入',now)}else a.members.push({userId:u.id,role:'participant',ai:false,joinedAt:now})}return activityView(a,u.id,s)
  }
  const a=s.activities.find(x=>x.id===b.activityId);ensure(a,'活动不存在',404);const m=member(a,u.id)
+ if(command==='activity.delete'){
+  manage(a,u.id,true);ensure(b.confirm===true,'请再次确认删除活动',400);ensure(!s.tasks.some(t=>t.activityId===a.id&&activeTask(t)),'活动有生成任务正在处理，请完成后再删除',409,'TASK_BUSY');s.activities=s.activities.filter(x=>x.id!==a.id);s.quotes=s.quotes.filter(x=>x.activityId!==a.id);s.cache=s.cache.filter(x=>x.activityId!==a.id);for(const upload of s.uploads)if(upload.activityId===a.id&&!upload.deleted){upload.used=false;upload.expires=now-1}for(const task of s.tasks)if(task.activityId===a.id){delete task.input;delete task.snapshot;task.results={}}audit(s,u.id,command,a.id,'发起人确认删除活动',now);return {deleted:true}
+ }
  if(command==='activity.get')return activityView(a,u.id,s)
  if(command==='activity.update'){
   manage(a,u.id);if(b.status!==undefined){manage(a,u.id,true);ensure(['collecting','paused','archived'].includes(b.status),'状态无效');a.status=b.status}
@@ -81,15 +84,15 @@ export function execute(s:State,command:string,b:Row,c:Context):any {
   return activityView(a,u.id,s)
  }
  if(command==='invite.reset'){manage(a,u.id,true);writable(a);a.inviteCode=newInvite(s);audit(s,u.id,command,a.id,'重置邀请',now);return {inviteCode:a.inviteCode}}
- if(command==='members.list')return a.members.filter((x:Row)=>!x.removed).map((x:Row)=>({userId:x.userId,name:s.users.find(y=>y.id===x.userId)?.name||'待认领成员',role:x.role,ai:x.ai,joinedAt:x.joinedAt}))
+ if(command==='members.list')return a.members.filter((x:Row)=>!x.removed).map((x:Row)=>({userId:x.userId,name:s.users.find(y=>y.id===x.userId)?.name||'待认领成员',avatarPath:s.users.find(y=>y.id===x.userId)?.avatarPath,role:x.role,ai:x.ai,joinedAt:x.joinedAt}))
  if(command==='member.update'){
   manage(a,u.id,true);writable(a);const target=a.members.find((x:Row)=>x.userId===b.userId);ensure(target&&target.role!=='owner','不能修改发起人');
   if(b.remove===true){target.removed=true;target.ai=false}else{ensure(['participant','collaborator'].includes(b.role),'成员角色无效');target.role=b.role;target.ai=b.role==='collaborator'&&b.ai===true;target.removed=false}
   audit(s,u.id,command,b.userId,'活动角色或授权变更',now);return {updated:true}
  }
  if(command==='materials.list'){
-  const all=a.materials;const offset=Math.max(0,Number(b.offset)||0);ensure(offset<100000,'分页无效');const items=all.slice(Math.max(0,all.length-offset-30),all.length-offset)
-  return {items:items.map((x:Row)=>x.withdrawn?{id:x.id,withdrawn:true,userId:x.userId,name:x.name,createdAt:x.createdAt}:{...x,avatarPath:s.users.find(u=>u.id===x.userId)?.avatarPath,images:x.images.map((path:string)=>({path})),state:m.role==='participant'?undefined:x.state}),hasMore:all.length>offset+30,revision:a.revision}
+  const all=a.materials.filter((x:Row)=>!x.withdrawn);const offset=Math.max(0,Number(b.offset)||0);ensure(offset<100000,'分页无效');const items=all.slice(Math.max(0,all.length-offset-30),all.length-offset)
+  return {items:items.map((x:Row)=>({...x,avatarPath:s.users.find(u=>u.id===x.userId)?.avatarPath,images:x.images.map((path:string)=>({path})),state:m.role==='participant'?undefined:x.state})),hasMore:all.length>offset+30,revision:a.revision}
  }
  if(command==='upload.prepare'){
   ensure(a.status==='collecting','当前活动不接受新资料',409);rate(s,'upload:'+u.id,60,3600000,now)

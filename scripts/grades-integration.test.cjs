@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const root=path.resolve(__dirname,'..'),ts=require(path.join(root,'backend/node_modules/typescript'))
 require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,esModuleInterop:true}}).outputText,f)
 const resolve=Module._resolveFilename;Module._resolveFilename=function(name,...args){return resolve.call(this,name.startsWith('@/')?path.join(root,'backend/src',name.slice(2)):name,...args)}
-const dependencies=process.env.HUI_TEST_DEPS||'/private/tmp/hui-grades-verify/node_modules'
+const dependencies=process.env.HUI_TEST_DEPS||path.join(root,'backend/node_modules')
 const {PGlite}=require(path.join(dependencies,'@electric-sql/pglite'))
 const {NextRequest}=require('../backend/node_modules/next/server'),{initialState}=require('../backend/src/lib/v2/model.ts'),store=require('../backend/src/lib/v2/store.ts'),route=require('../backend/src/app/api/v2/[...path]/route.ts')
 process.env.AUTH_SECRET='test-secret-'.repeat(4);process.env.WECHAT_APP_ID='fixture';process.env.WECHAT_APP_SECRET='fixture';process.env.NEXT_PUBLIC_SUPABASE_URL='https://database.fixture.invalid';process.env.SUPABASE_SERVICE_ROLE_KEY='test-only'

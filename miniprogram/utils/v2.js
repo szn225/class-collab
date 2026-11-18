@@ -8,11 +8,20 @@ function networkFailure(error) {
 const requestId = () => 'r_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 14)
 // Share only simultaneous reads, never settled results or mutations/quotes.
 const reads=new Set(['account.articles','public.article','me','activities.list','activity.get','materials.list','members.list','article.get','articles.list','points.list','grades.students.list','grades.workspace.get'])
-const inflight=new Map()
+const inflight=new Map(),snapshots=new Map()
+const snapshotReads=new Set(['activities.list','activity.get','materials.list','article.get','account.articles'])
+let snapshotEpoch=0
+const clone=value=>value===undefined?value:JSON.parse(JSON.stringify(value))
+function readKey(command,data={}){const state=getApp().globalData;return JSON.stringify([state.baseUrl,state.sessionToken||'',command,data])}
+// Memory-only previews, scoped to service/session; call() always validates online.
+function peek(command,data={}){if(!snapshotReads.has(command)||!getApp().globalData.sessionToken)return;const key=readKey(command,data),entry=snapshots.get(key);if(!entry)return;if(Date.now()-entry.at>30000){snapshots.delete(key);return}return {value:clone(entry.value)}}
+function clearSnapshots(){snapshotEpoch++;snapshots.clear()}
+
 function call(command, data = {}, operationId) {
   const app = getApp()
   const sessionToken = app.globalData.sessionToken || ''
-  if(!reads.has(command))inflight.clear()
+  if(!reads.has(command)){inflight.clear();clearSnapshots()}
+  const epoch=snapshotEpoch
   const key=reads.has(command)&&!operationId?JSON.stringify([app.globalData.baseUrl,sessionToken,command,data]):null
   // Clone results because callers decorate article/material objects in place.
   const copy=value=>value===undefined?value:JSON.parse(JSON.stringify(value))
@@ -24,7 +33,8 @@ function call(command, data = {}, operationId) {
       header: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sessionToken },
       success(res) {
         if ((app.globalData.sessionToken || '') !== sessionToken) return reject(new Error('账号已切换，请重新操作'))
-        if (res.statusCode >= 200 && res.statusCode < 300 && res.data && res.data.ok) return resolve(res.data.data)
+        if (res.statusCode >= 200 && res.statusCode < 300 && res.data && res.data.ok){if(key&&snapshotReads.has(command)&&epoch===snapshotEpoch){snapshots.set(key,{value:clone(res.data.data),at:Date.now()});if(snapshots.size>60)snapshots.delete(snapshots.keys().next().value)}return resolve(res.data.data)}
+        if([401,403,404].includes(res.statusCode))clearSnapshots()
         const error = new Error(res.data && res.data.error || '服务暂不可用，请稍后重试')
         error.status = res.statusCode; error.code = res.data && res.data.code; error.command=command
         if (res.statusCode === 401) app.clearSession()
@@ -67,4 +77,4 @@ async function uploadAvatar(photo) {
  current()
  const complete=await call('profile.avatar.complete',{uploadId:photo.prepared.id});current();photo.uploadId=complete.id;return complete.id
 }
-module.exports = {call,requestId,upload,uploadAvatar,networkFailure}
+module.exports = {call,peek,clearSnapshots,requestId,upload,uploadAvatar,networkFailure}

@@ -11,7 +11,7 @@ function load(route) {
   const filename = path.join(root, 'backend/src/app/api', route, 'route.ts')
   const code = ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
   const module = { exports: {} }
-  const requireStub = name => name === 'next/server' ? { NextResponse: { json: (body, options = {}) => ({ body, status: options.status || 200 }) } } : name === '@/lib/mock' ? demo : name === '@/lib/supabase' ? database : {}
+  const requireStub = name => name === 'next/server' ? { NextResponse: { json: (body, options = {}) => ({ body, status: options.status || 200 }) } } : name === '@/lib/v2/timing' ? {timedResponse:fn=>fn()} : name === '@/lib/v2/store' ? {readState:async()=>{throw Error('Database unavailable')}} : name === '@/lib/mock' ? demo : name === '@/lib/supabase' ? database : {}
   vm.runInNewContext(code, { module, exports: module.exports, require: requireStub, process: { env: { NODE_ENV: 'production' } }, console: { error() {}, warn() {} } })
   return module.exports
 }

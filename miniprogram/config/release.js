@@ -1,6 +1,6 @@
 // Native WeChat runtime cannot require JSON modules directly.
 module.exports = {
-  "version": "2.5.9",
-  "date": "2026-11-15",
-  "description": "交互体验优化、共创活动状态修正、点数入口整合与头像昵称授权排查"
+  "version": "2.5.25",
+  "date": "2026-11-18",
+  "description": "共创界面与成员重新加入升级，完整回归与发布整理"
 }
