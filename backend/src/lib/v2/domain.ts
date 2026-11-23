@@ -1,3 +1,4 @@
+import { executeCheckin, CHECKIN_READS } from './checkin'
 import { writingMessages } from './writing-input'
 import { layoutDefaults } from './layout'
 import { billingDefaults, quoteBilling, settlement, pointUnits } from './billing'
@@ -30,13 +31,14 @@ export function execute(s:State,command:string,b:Row,c:Context):any {
  if(command==='auth.logout'||command==='admin.logout'){s.sessions=s.sessions.filter(x=>x.hash!==c.sessionHash);return {loggedOut:true}}
  if(command==='me')return userView(u)
  // Mutating requests are deduplicated in the same transaction as their effect.
- const readOnly=['account.articles','me','activities.list','activity.get','invite.preview','members.list','materials.list','articles.list','article.get','tasks.get','points.list','service.capabilities',...ADMIN_READ_COMMANDS]
+ const readOnly=['account.summary','account.articles','me','activities.list','activity.get','invite.preview','members.list','materials.list','articles.list','article.get','tasks.get','points.list','service.capabilities',...ADMIN_READ_COMMANDS,...CHECKIN_READS]
  const mutation=!readOnly.includes(command)
  let requestKey=''
- if(mutation){ensure(typeof b.requestId==='string'&&/^[a-zA-Z0-9_-]{12,100}$/.test(b.requestId),'缺少有效操作标识');requestKey=u.id+':'+command+':'+b.requestId;const old=s.requests.find(x=>x.key===requestKey);if(old){ensure(old.bodyHash===hash(JSON.stringify(b)),'重复请求参数不同',409);return old.result}}
+ if(mutation){ensure(typeof b.requestId==='string'&&/^[a-zA-Z0-9_-]{12,100}$/.test(b.requestId),'缺少有效操作标识');requestKey=u.id+':'+command+':'+b.requestId;const old=s.requests.find(x=>x.key===requestKey);if(old){ensure(old.bodyHash===hash(JSON.stringify(b)),'重复请求参数不同',409);if(command.startsWith('checkin.')){ensure(!old.result?.deletedCheckinId,'签到项已清除',404,'CHECKIN_NOT_FOUND');if(command==='checkin.delete'&&old.result?.deleted){ensure(old.result.ownerId===u.id,'没有清除权限',403,'CHECKIN_FORBIDDEN');return old.result}}if(command.startsWith('checkin.')&&command!=='checkin.create'){const itemId=b.checkinId||old.result.id;const checkin=s.checkins?.find(x=>x.id===itemId);ensure(checkin?.members.some((m:Row)=>m.userId===u.id&&!m.removed),'没有签到管理权限',403,'CHECKIN_FORBIDDEN')}return old.result}}
  const run=():any=>{
+ if(command.startsWith('checkin.'))return executeCheckin(s,command,b,u,now)
  if(admin)return adminCommand(s,command,b,c,u)
- if(command==='service.capabilities')return {aiLayout:true,bundledGeneration:true,wholePointBilling:true,profileAvatar:true,automaticMemberReading:true,publicArticleReader:true,explicitMaterialSelection:true,configurableActivityImages:true,version:'2026-11-17.5'}
+ if(command==='service.capabilities')return {checkin:true,checkinCreatePoints:2,checkinPdf:true,aiLayout:true,bundledGeneration:true,wholePointBilling:true,profileAvatar:true,automaticMemberReading:true,publicArticleReader:true,explicitMaterialSelection:true,configurableActivityImages:true,version:'2026-11-23.1'}
  if(command==='profile.avatar.prepare'){
   rate(s,'avatar:'+u.id,10,3600000,now)
   const size=Number(b.size);ensure(Number.isSafeInteger(size)&&size>0&&size<=1048576,'头像不能超过 1 MB');ensure(['image/jpeg','image/png','image/webp'].includes(b.mime),'仅支持 JPEG、PNG、WebP 头像')
@@ -60,6 +62,7 @@ export function execute(s:State,command:string,b:Row,c:Context):any {
   return userView(u)
  }
  if(command==='points.list')return {user:userView(u),items:s.ledger.filter(x=>x.userId===u.id).slice().reverse().slice(Number(b.offset)||0,(Number(b.offset)||0)+30)}
+ if(command==='account.summary')return {user:userView(u),checkinCount:(s.checkins||[]).filter(a=>a.members.some((m:Row)=>m.userId===u.id&&!m.removed)).length}
  if(command==='account.articles')return s.activities.flatMap(a=>{const m=a.members.find((m:Row)=>m.userId===u.id&&!m.removed),v=m?a.versions.find((v:Row)=>v.id===a.finalId&&v.status==='final'):null;if(!m||!v)return [];return [{activityId:a.id,activityName:a.name,title:v.title,revision:v.revision,status:v.status}]}).reverse()
  if(command==='activities.list')return s.activities.filter(a=>a.members.some((m:Row)=>m.userId===u.id&&!m.removed)).map(a=>activityView(a,u.id,s)).reverse()
  if(command==='activity.create'){

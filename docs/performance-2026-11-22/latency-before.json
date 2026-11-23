@@ -1,0 +1,54 @@
+[
+  {
+    "status": "fulfilled",
+    "value": {
+      "name": "new",
+      "samples": [
+        {
+          "status": 200,
+          "timing": "database;dur=1309.9, app;dur=1311.5",
+          "region": "sfo1:iad1::iad1::bpss4-1795355296465-4b0161dd780a",
+          "body": "{\"ok\":true,\"database\":\"connected\",\"version\":2,\"features\":{\"aiLayout\":true,\"bundledGeneration\":true,\"wholePointBilling\":true,\"automaticMemberReading\":true,\"publicArticleReader\":true,\"explicitMaterialSelection\":true,\"configurableActivityImages\":true,\"memberRejoin\":true,\"manualRejoinCode\":true,\"formedArticleCount\":true,\"contentBoundQuote\":true},\"build\":\"2026-11-18.3\"}"
+        },
+        {
+          "status": 200,
+          "timing": "database;dur=1129.1, app;dur=1129.7",
+          "region": "sfo1:iad1::iad1::vwj4h-1795355327755-702139d4d367",
+          "body": "{\"ok\":true,\"database\":\"connected\",\"version\":2,\"features\":{\"aiLayout\":true,\"bundledGeneration\":true,\"wholePointBilling\":true,\"automaticMemberReading\":true,\"publicArticleReader\":true,\"explicitMaterialSelection\":true,\"configurableActivityImages\":true,\"memberRejoin\":true,\"manualRejoinCode\":true,\"formedArticleCount\":true,\"contentBoundQuote\":true},\"build\":\"2026-11-18.3\"}"
+        },
+        {
+          "status": 200,
+          "timing": "database;dur=1087.4, app;dur=1087.9",
+          "region": "sfo1:iad1::iad1::r8qmc-1795355334826-81fbdd846b1d",
+          "body": "{\"ok\":true,\"database\":\"connected\",\"version\":2,\"features\":{\"aiLayout\":true,\"bundledGeneration\":true,\"wholePointBilling\":true,\"automaticMemberReading\":true,\"publicArticleReader\":true,\"explicitMaterialSelection\":true,\"configurableActivityImages\":true,\"memberRejoin\":true,\"manualRejoinCode\":true,\"formedArticleCount\":true,\"contentBoundQuote\":true},\"build\":\"2026-11-18.3\"}"
+        }
+      ]
+    }
+  },
+  {
+    "status": "fulfilled",
+    "value": {
+      "name": "previous",
+      "samples": [
+        {
+          "status": 200,
+          "timing": "database;dur=1070.4, app;dur=1071.9",
+          "region": "sfo1:iad1::iad1::zqtvn-1795355287617-c50da5982629",
+          "body": "{\"ok\":true,\"database\":\"connected\",\"version\":2,\"features\":{\"aiLayout\":true,\"bundledGeneration\":true,\"wholePointBilling\":true,\"automaticMemberReading\":true,\"publicArticleReader\":true,\"explicitMaterialSelection\":true,\"configurableActivityImages\":true,\"memberRejoin\":true,\"manualRejoinCode\":true,\"formedArticleCount\":true,\"contentBoundQuote\":true},\"build\":\"2026-11-18.3\"}"
+        },
+        {
+          "status": 200,
+          "timing": "database;dur=1088.3, app;dur=1089.7",
+          "region": "sfo1:iad1::iad1::bh565-1795355319510-abb159eef2cc",
+          "body": "{\"ok\":true,\"database\":\"connected\",\"version\":2,\"features\":{\"aiLayout\":true,\"bundledGeneration\":true,\"wholePointBilling\":true,\"automaticMemberReading\":true,\"publicArticleReader\":true,\"explicitMaterialSelection\":true,\"configurableActivityImages\":true,\"memberRejoin\":true,\"manualRejoinCode\":true,\"formedArticleCount\":true,\"contentBoundQuote\":true},\"build\":\"2026-11-18.3\"}"
+        },
+        {
+          "status": 200,
+          "timing": "database;dur=582.9, app;dur=583.3",
+          "region": "sfo1:iad1::iad1::nbzx6-1795355330407-9cc6b3ed19c1",
+          "body": "{\"ok\":true,\"database\":\"connected\",\"version\":2,\"features\":{\"aiLayout\":true,\"bundledGeneration\":true,\"wholePointBilling\":true,\"automaticMemberReading\":true,\"publicArticleReader\":true,\"explicitMaterialSelection\":true,\"configurableActivityImages\":true,\"memberRejoin\":true,\"manualRejoinCode\":true,\"formedArticleCount\":true,\"contentBoundQuote\":true},\"build\":\"2026-11-18.3\"}"
+        }
+      ]
+    }
+  }
+]

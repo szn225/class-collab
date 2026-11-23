@@ -18,10 +18,10 @@ page{background:var(--ui-bg);color:var(--ui-ink)}
 
 .hub-background{position:fixed;left:0;top:0;width:100%;height:100vh;z-index:0;pointer-events:none}
 
-.collab .entry-art{right:0;width:50%;height:142px}
-
 .account-avatar{overflow:hidden}.account-avatar image{display:block;width:100%;height:100%}
 
 .recent-section{margin-top:8px}.recent-title{font-size:15px;color:var(--ui-muted);margin-bottom:8px}.recent-section .recent-row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:72px;text-align:left;padding:14px 0;margin:0;border:0;border-bottom:1px solid var(--ui-line);background:transparent;border-radius:0;gap:12px}.recent-copy{flex:1;min-width:0}.recent-name{font-size:16px;color:var(--ui-ink);overflow-wrap:break-word;line-height:1.5}.recent-meta{font-size:15px;color:var(--ui-muted);line-height:1.6;margin-top:4px}
 
 .account-avatar{border:0}
+
+.hub>button.checkin{background:#f7f1e7;border-color:#e4d8c6;color:#71583d}.checkin .entry-art{right:-6px;bottom:0;width:48%;height:146px}

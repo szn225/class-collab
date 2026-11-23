@@ -1,0 +1,237 @@
+{
+  "nativeTouch": {
+    "events": [
+      {
+        "type": "start",
+        "touches": [
+          {
+            "identifier": 0,
+            "pageX": 66,
+            "pageY": 243.5,
+            "clientX": 66,
+            "clientY": 243.5,
+            "force": 1
+          }
+        ]
+      },
+      {
+        "type": "move",
+        "touches": [
+          {
+            "identifier": 0,
+            "pageX": 80,
+            "pageY": 249.5,
+            "clientX": 80,
+            "clientY": 249.5,
+            "force": 1
+          }
+        ]
+      },
+      {
+        "type": "move",
+        "touches": [
+          {
+            "identifier": 0,
+            "pageX": 94,
+            "pageY": 255.5,
+            "clientX": 94,
+            "clientY": 255.5,
+            "force": 1
+          }
+        ]
+      },
+      {
+        "type": "move",
+        "touches": [
+          {
+            "identifier": 0,
+            "pageX": 108,
+            "pageY": 261.5,
+            "clientX": 108,
+            "clientY": 261.5,
+            "force": 1
+          }
+        ]
+      },
+      {
+        "type": "move",
+        "touches": [
+          {
+            "identifier": 0,
+            "pageX": 122,
+            "pageY": 267.5,
+            "clientX": 122,
+            "clientY": 267.5,
+            "force": 1
+          }
+        ]
+      },
+      {
+        "type": "move",
+        "touches": [
+          {
+            "identifier": 0,
+            "pageX": 136,
+            "pageY": 273.5,
+            "clientX": 136,
+            "clientY": 273.5,
+            "force": 1
+          }
+        ]
+      },
+      {
+        "type": "move",
+        "touches": [
+          {
+            "identifier": 0,
+            "pageX": 150,
+            "pageY": 279.5,
+            "clientX": 150,
+            "clientY": 279.5,
+            "force": 1
+          }
+        ]
+      },
+      {
+        "type": "move",
+        "touches": [
+          {
+            "identifier": 0,
+            "pageX": 164,
+            "pageY": 285.5,
+            "clientX": 164,
+            "clientY": 285.5,
+            "force": 1
+          }
+        ]
+      },
+      {
+        "type": "move",
+        "touches": [
+          {
+            "identifier": 0,
+            "pageX": 178,
+            "pageY": 291.5,
+            "clientX": 178,
+            "clientY": 291.5,
+            "force": 1
+          }
+        ]
+      },
+      {
+        "type": "move",
+        "touches": [
+          {
+            "identifier": 0,
+            "pageX": 192,
+            "pageY": 297.5,
+            "clientX": 192,
+            "clientY": 297.5,
+            "force": 1
+          }
+        ]
+      },
+      {
+        "type": "move",
+        "touches": [
+          {
+            "identifier": 0,
+            "pageX": 206,
+            "pageY": 303.5,
+            "clientX": 206,
+            "clientY": 303.5,
+            "force": 1
+          }
+        ]
+      },
+      {
+        "type": "move",
+        "touches": [
+          {
+            "identifier": 0,
+            "pageX": 220,
+            "pageY": 309.5,
+            "clientX": 220,
+            "clientY": 309.5,
+            "force": 1
+          }
+        ]
+      },
+      {
+        "type": "move",
+        "touches": [
+          {
+            "identifier": 0,
+            "pageX": 234,
+            "pageY": 315.5,
+            "clientX": 234,
+            "clientY": 315.5,
+            "force": 1
+          }
+        ]
+      }
+    ],
+    "hasInk": true,
+    "hasContext": true,
+    "strokes": [
+      [
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ]
+      ]
+    ]
+  }
+}

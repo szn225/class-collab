@@ -26,6 +26,12 @@
         "pages/exam-detail/index",
         "pages/profile/index"
       ]
+    },
+    {
+      "root": "packages/checkin",
+      "pages": [
+        "pages/assistant/index"
+      ]
     }
   ]
 }

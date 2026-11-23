@@ -1,0 +1,72 @@
+{
+  "exceptions": [],
+  "signatureBefore": {
+    "state": "signature",
+    "size": {
+      "width": 348,
+      "height": 499
+    },
+    "offset": {
+      "left": 21,
+      "top": 153.5
+    },
+    "runtime": {
+      "hasContext": true,
+      "canvasSize": {
+        "width": 348,
+        "height": 498.5
+      },
+      "strokes": 0,
+      "hasInk": false
+    }
+  },
+  "afterStroke": {
+    "hasContext": true,
+    "hasInk": true,
+    "canvasSize": {
+      "width": 348,
+      "height": 498.5
+    },
+    "strokes": 1
+  },
+  "afterManualInit": {
+    "hasContext": true,
+    "canvasSize": {
+      "width": 348,
+      "height": 498.5
+    }
+  },
+  "afterManualInitStroke": {
+    "hasInk": true,
+    "strokes": [
+      [
+        [
+          0.1149,
+          0.1605
+        ],
+        [
+          0.1149,
+          0.1605
+        ],
+        [
+          0.3736,
+          0.3611
+        ]
+      ],
+      [
+        [
+          0.1149,
+          0.1605
+        ],
+        [
+          0.1149,
+          0.1605
+        ],
+        [
+          0.3736,
+          0.3611
+        ]
+      ]
+    ]
+  }
+}

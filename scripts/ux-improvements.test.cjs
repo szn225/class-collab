@@ -42,7 +42,7 @@ test('student shortcut supports 20 profiles within action-sheet limits and ignor
  definition.switchStudent();assert.equal(menu.itemList.length,6);assert.match(menu.itemList[0],/学生19/);currentScope='B';menu.success({tapIndex:1});assert.equal(selected,null)
  currentScope='A';definition.switchStudent();menu.success({tapIndex:1});assert.equal(selected,'s0')
 })
-function accountPage(call){let definition;const app={globalData:{sessionToken:'A',userInfo:{id:'A'}},setUserInfo(u){this.globalData.userInfo=u}},grades={students:()=>({students:[],active:''}),read:()=>({values:{}}),guestInfo:()=>[],status:()=>({}),conflictBackups:()=>[]};vm.runInNewContext(fs.readFileSync(require.resolve('../miniprogram/pages/account/index.js'),'utf8'),{Page:d=>definition=d,getApp:()=>app,wx:{},require:n=>n.endsWith('/v2')?{call}:n.endsWith('/grades')?grades:n.endsWith('/release')?{version:'test'}:require('../miniprogram/utils/conflict-summary')});return {app,p:{...definition,data:structuredClone(definition.data),setData(d){Object.assign(this.data,d)}}}}
+function accountPage(call,summaryCall){let definition;const app={globalData:{sessionToken:'A',userInfo:{id:'A'}},setUserInfo(u){this.globalData.userInfo=u}},grades={students:()=>({students:[],active:''}),read:()=>({values:{}}),guestInfo:()=>[],status:()=>({}),conflictBackups:()=>[]};vm.runInNewContext(fs.readFileSync(require.resolve('../miniprogram/pages/account/index.js'),'utf8'),{Page:d=>definition=d,getApp:()=>app,wx:{},require:n=>n.endsWith('/v2')?{call:(command,...args)=>command==='account.summary'?(summaryCall?summaryCall():Promise.resolve({user:app.globalData.userInfo,checkinCount:0})):call(command,...args)}:n.endsWith('/grades')?grades:n.endsWith('/release')?{version:'test'}:require('../miniprogram/utils/conflict-summary')});return {app,p:{...definition,data:structuredClone(definition.data),setData(d){Object.assign(this.data,d)}}}}
 test('account owns points history with paging, readable labels and preserved balance',async()=>{
  const calls=[],f=accountPage(async(command,data)=>{calls.push({command,data});return {user:{id:'A',balance:12,frozen:2},items:Array.from({length:data.offset?1:30},(_,i)=>({id:String(data.offset+i),kind:'gift',at:'2026-11-15',amount:1}))}})
  await f.p.loadPoints(true);assert.equal(f.p.data.ledger.length,30);assert.equal(f.p.data.hasMorePoints,true);assert.equal(f.p.data.user.balance,12);assert.equal(f.p.data.ledger[0].label,'新用户赠送');await f.p.morePoints();assert.equal(calls[1].data.offset,30);assert.equal(f.p.data.ledger.length,31);assert.equal(f.p.data.hasMorePoints,false)
@@ -62,6 +62,10 @@ test('combined share page reads published content instead of the current private
  const calls=[],secret='s'.repeat(43),f=page(async(command)=>{calls.push(command);return command==='article.shareLink'?{token:secret}:{title:'公开定稿标题',body:'已发布正文',images:[],revision:2}});f.p.data.article={title:'新编辑的私密草稿',shareEnabled:true};await f.p.sharePage();assert.equal(f.p.data.screen,'share');assert.deepEqual(calls,['article.shareLink','public.article']);assert.equal(f.p.data.shareArticle.title,'公开定稿标题');assert.ok(f.p.data.shareDisplayHtml.includes('已发布正文'));assert.ok(!f.p.data.shareDisplayHtml.includes('私密'));assert.equal(f.p.data.shareUrl,'https://example.test/s/'+secret);
 })
 
-test('late account article counts cannot leak a previous account list',async()=>{
- let resolve;const f=accountPage(()=>new Promise(r=>resolve=r));const pending=f.p.loadArticles();f.app.globalData={sessionToken:'B',userInfo:{id:'B'}};f.p.onIdentityChanged();resolve([{activityId:'private-A',title:'A的文章'}]);await pending;assert.equal(f.p.data.articles.length,0);assert.equal(f.p.data.articleCount,null);assert.equal(f.p.data.user.id,'B')
+test('late account summary cannot leak a previous account check-in count',async()=>{
+ const resolves=[];const f=accountPage(()=>{},()=>new Promise(r=>resolves.push(r)));const pending=f.p.loadSummary();
+ f.app.globalData={sessionToken:'B',userInfo:{id:'B'}};f.p.onIdentityChanged();
+ resolves[1]({user:{id:'B'},checkinCount:0});await new Promise(r=>setImmediate(r));
+ resolves[0]({user:{id:'A'},checkinCount:30});await pending;
+ assert.equal(f.p.data.checkinCount,0);assert.equal(f.p.data.user.id,'B');
 })

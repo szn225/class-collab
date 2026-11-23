@@ -4,6 +4,7 @@ import { billingDefaults, pointUnits } from './billing'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 export type Row = Record<string, any>
 export interface State {
+  checkins?: Row[];
   users: Row[]; sessions: Row[]; activities: Row[]; uploads: Row[]; quotes: Row[]; tasks: Row[];
   ledger: Row[]; audit: Row[]; cache: Row[]; config: Row; configHistory: Row[]; rates: Row[]; requests: Row[]
 }

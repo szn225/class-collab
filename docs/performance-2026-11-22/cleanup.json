@@ -1,0 +1,281 @@
+{
+  "files": [
+    {
+      "path": "miniprogram/pages/index/index.wxml",
+      "bytes": 1422,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/index/index.js",
+      "bytes": 982,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/index/index.wxss",
+      "bytes": 1119,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/index/index.json",
+      "bytes": 66,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/topics/topics.wxss",
+      "bytes": 868,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/topics/topics.wxml",
+      "bytes": 2785,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/topics/topics.js",
+      "bytes": 2432,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/topics/topics.json",
+      "bytes": 99,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/topic/topic.json",
+      "bytes": 72,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/topic/topic.wxml",
+      "bytes": 5920,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/topic/topic.js",
+      "bytes": 7474,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/topic/topic.wxss",
+      "bytes": 2839,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/article/article.wxss",
+      "bytes": 1129,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/article/article.wxml",
+      "bytes": 1951,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/article/article.js",
+      "bytes": 2361,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/article/article.json",
+      "bytes": 72,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/admin/admin.wxml",
+      "bytes": 5380,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/admin/admin.wxss",
+      "bytes": 1297,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/admin/admin.js",
+      "bytes": 5293,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/pages/admin/admin.json",
+      "bytes": 66,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "miniprogram/utils/api.js",
+      "bytes": 3378,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "scripts/network-errors.test.cjs",
+      "bytes": 3191,
+      "reason": "unregistered legacy client"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/join.png",
+      "bytes": 46846,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/signed.png",
+      "bytes": 32928,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/all-pages-preview.png",
+      "bytes": 217993,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/overview.png",
+      "bytes": 74347,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/home.png",
+      "bytes": 173175,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/create.png",
+      "bytes": 165582,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/manage.png",
+      "bytes": 103402,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/created.png",
+      "bytes": 42736,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/stats.png",
+      "bytes": 151481,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/confirm.png",
+      "bytes": 54744,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/collaborators.png",
+      "bytes": 47352,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/pages-2.png",
+      "bytes": 155275,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/pdf.png",
+      "bytes": 52361,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/pages-3.png",
+      "bytes": 123580,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/pages-1.png",
+      "bytes": 190933,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/pages-4.png",
+      "bytes": 81565,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/onsite.png",
+      "bytes": 124399,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/pages-5.png",
+      "bytes": 85371,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/signature.png",
+      "bytes": 48917,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-ui-review-2026-11-21/confirm.html",
+      "bytes": 17442,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-fix-2.6.2/direct-ink-debug.png",
+      "bytes": 56030,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-fix-2.6.2/manual-ink-debug.png",
+      "bytes": 65129,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-fix-2.6.2/native-touch-debug.png",
+      "bytes": 54439,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-fix-2.6.2/signature-debug.json",
+      "bytes": 317,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-fix-2.6.2/home-layout-list.png",
+      "bytes": 60260,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-fix-2.6.2/home-layout-empty.png",
+      "bytes": 53578,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-fix-2.6.2/people-card-refined.png",
+      "bytes": 57997,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-development/manage.png",
+      "bytes": 44923,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-development/stats.png",
+      "bytes": 52552,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-development/collaborators.png",
+      "bytes": 43223,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "docs/checkin-development/pdf.png",
+      "bytes": 44934,
+      "reason": "superseded generated preview or debug capture"
+    },
+    {
+      "path": "scripts/frontend.test.cjs",
+      "bytes": 11714,
+      "reason": "only used by removed unregistered legacy pages"
+    },
+    {
+      "path": "miniprogram/utils/presentation.js",
+      "bytes": 691,
+      "reason": "only used by removed unregistered legacy pages"
+    }
+  ],
+  "count": 55,
+  "bytes": 2586412
+}

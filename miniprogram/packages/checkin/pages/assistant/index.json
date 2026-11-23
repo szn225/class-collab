@@ -1,0 +1,9 @@
+{
+  "navigationStyle": "custom",
+  "navigationBarTitleText": "签到统计助手",
+  "usingComponents": {
+    "app-nav": "/components/app-nav/index",
+    "ui-icon": "/components/ui-icon/index"
+  },
+  "enablePullDownRefresh": true
+}

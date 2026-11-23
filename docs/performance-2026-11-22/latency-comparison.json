@@ -1,0 +1,39 @@
+{
+  "before": [
+    {
+      "status": 200,
+      "timing": "database;dur=1310.4, app;dur=1311.5",
+      "region": "sfo1:iad1::iad1::qzfqg-1795394402618-fd051e5b55d5"
+    },
+    {
+      "status": 200,
+      "timing": "database;dur=1125.5, app;dur=1125.9",
+      "region": "sfo1:iad1::iad1::5mkxv-1795394406562-f63b37223e4d"
+    },
+    {
+      "status": 200,
+      "timing": "database;dur=1099.7, app;dur=1100.3",
+      "region": "sfo1:iad1::iad1::kbhst-1795394409122-acf016ca57fb"
+    }
+  ],
+  "after": [
+    {
+      "status": 200,
+      "timing": "database;dur=688.9, app;dur=690.0",
+      "region": "sfo1:iad1::sin1::wkfrh-1795394362065-4cc0c49d1089",
+      "body": "{\"ok\":true,\"database\":\"connected\",\"version\":2,\"features\":{\"checkin\":true,\"checkinAggregate\":true,\"checkinDelete\":true,\"accountSummary\":true,\"aiLayout\":true,\"bundledGeneration\":true,\"wholePointBilling\":true,\"automaticMemberReading\":true,\"publicArticleReader\":true,\"explicitMaterialSelection\":true,\"configurableActivityImages\":true,\"memberRejoin\":true,\"manualRejoinCode\":true,\"formedArticleCount\":true,\"contentBoundQuote\":true},\"build\":\"2026-11-23.1\"}"
+    },
+    {
+      "status": 200,
+      "timing": "database;dur=85.2, app;dur=85.6",
+      "region": "sfo1:iad1::sin1::pkq9l-1795394365054-6e7097459658",
+      "body": "{\"ok\":true,\"database\":\"connected\",\"version\":2,\"features\":{\"checkin\":true,\"checkinAggregate\":true,\"checkinDelete\":true,\"accountSummary\":true,\"aiLayout\":true,\"bundledGeneration\":true,\"wholePointBilling\":true,\"automaticMemberReading\":true,\"publicArticleReader\":true,\"explicitMaterialSelection\":true,\"configurableActivityImages\":true,\"memberRejoin\":true,\"manualRejoinCode\":true,\"formedArticleCount\":true,\"contentBoundQuote\":true},\"build\":\"2026-11-23.1\"}"
+    },
+    {
+      "status": 200,
+      "timing": "database;dur=81.0, app;dur=81.8",
+      "region": "sfo1:iad1::sin1::nrlp5-1795394366754-b8f75dee2ba5",
+      "body": "{\"ok\":true,\"database\":\"connected\",\"version\":2,\"features\":{\"checkin\":true,\"checkinAggregate\":true,\"checkinDelete\":true,\"accountSummary\":true,\"aiLayout\":true,\"bundledGeneration\":true,\"wholePointBilling\":true,\"automaticMemberReading\":true,\"publicArticleReader\":true,\"explicitMaterialSelection\":true,\"configurableActivityImages\":true,\"memberRejoin\":true,\"manualRejoinCode\":true,\"formedArticleCount\":true,\"contentBoundQuote\":true},\"build\":\"2026-11-23.1\"}"
+    }
+  ]
+}

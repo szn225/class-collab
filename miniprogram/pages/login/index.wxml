@@ -22,5 +22,5 @@
   <checkbox-group wx:if="{{!signedIn}}" bindchange="consent"><label class="consent-row"><checkbox value="yes" checked="{{consent}}" color="#285b4b"/>已阅读并同意</label><button class="privacy-link" bindtap="privacy">隐私说明</button></checkbox-group>
   <button wx:if="{{saveId}}" class="cancel" bindtap="cancel" disabled="{{busy || choosingAvatar}}">返回继续填写</button>
  </block>
- <view wx:if="{{privacy}}" class="privacy-copy">微信身份用于关联账号，不获取手机号。头像和昵称由你主动选择、填写并保存，用于个人资料展示；共创活动使用你的显示昵称。成绩默认保存在本机，主动开启云端同步后保存到个人账号，不向活动成员公开。</view>
+ <view wx:if="{{privacy}}" class="privacy-copy">微信身份用于关联账号，不获取手机号。头像和昵称由你主动选择、填写并保存，用于个人资料展示；共创活动使用你的显示昵称。签到名单、手写笔迹、签到时间和积分保存到服务端，仅该签到项的创建者及协同管理者可查看和导出。成绩默认保存在本机，主动开启云端同步后保存到个人账号，不向活动成员公开。</view>
 </view>

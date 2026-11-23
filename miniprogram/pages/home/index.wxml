@@ -6,12 +6,12 @@
   <button wx:if="{{!user}}" class="signin-link" bindtap="signIn">登录<ui-icon name="chevron-right" size="18px" tone="accent"/></button>
   <button wx:else class="account-settings" bindtap="account" aria-label="账号设置"><ui-icon name="settings" size="22px"/></button>
  </view>
- <button class="entry-card collab" bindtap="coCreate" aria-label="进入活动文章共创">
-  <image class="entry-art" src="/assets/redesign/collab-article-line.png" mode="aspectFit" aria-hidden="true"/>
-  <view class="tool-copy"><view class="entry-title">活动文章共创</view><view class="entry-note">收集图文，一起成文</view><view class="entry-action"><text>开始共创</text><ui-icon name="chevron-right" size="18px" tone="accent"/></view></view>
- </button>
  <button class="entry-card grades" bindtap="grades" aria-label="进入成绩追踪助手">
   <image class="entry-art" src="/assets/redesign/grades-line.png" mode="aspectFit" aria-hidden="true"/>
   <view class="tool-copy"><view class="entry-title">成绩追踪助手</view><view class="entry-note">记录成绩，看见进步</view><view class="entry-action"><text>记录与查看</text><ui-icon name="chevron-right" size="18px" tone="default"/></view></view>
+ </button>
+ <button class="entry-card checkin" bindtap="checkin" aria-label="进入签到统计助手">
+  <image class="entry-art" src="/assets/redesign/checkin-line.png" mode="aspectFit" aria-hidden="true"/>
+  <view class="tool-copy"><view class="entry-title">签到统计助手</view><view class="entry-note">现场签字，轻松统计</view><view class="entry-action"><text>创建与管理</text><ui-icon name="chevron-right" size="18px" tone="default"/></view></view>
  </button>
 </view>

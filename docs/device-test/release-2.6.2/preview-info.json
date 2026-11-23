@@ -1,0 +1,23 @@
+{
+  "size": {
+    "total": 2271902,
+    "packages": [
+      {
+        "name": "TOTAL",
+        "size": 2271902
+      },
+      {
+        "name": "main",
+        "size": 1934397
+      },
+      {
+        "name": "/packages/checkin/",
+        "size": 56467
+      },
+      {
+        "name": "/packages/grades/",
+        "size": 281038
+      }
+    ]
+  }
+}

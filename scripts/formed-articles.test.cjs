@@ -1,2 +1,9 @@
-const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{test}=require('node:test');
-test('my articles counts finalized items only and opens the formed activity filter',async()=>{let def,url;const app={globalData:{sessionToken:'session'}},items=[{status:'draft'},{status:'final'},{status:'final'}];vm.runInNewContext(fs.readFileSync(require.resolve('../miniprogram/pages/account/index.js'),'utf8'),{Page:p=>def=p,getApp:()=>app,require:n=>n.endsWith('/v2')?{call:async()=>items,peek:()=>({value:items})}:n.endsWith('/release')?{version:'fixture'}:{},wx:{navigateTo:o=>url=o.url}});const p={...def,data:structuredClone(def.data),setData:d=>Object.assign(p.data,d)};await p.loadArticles();assert.equal(p.data.articleCount,2);p.openArticles();assert.equal(url,'/pages/co-create/index?filter=formed')});
+const fs=require('node:fs'),assert=require('node:assert/strict'),{test}=require('node:test');
+test('home and my page do not expose a regular co-creation entry',()=>{
+ const homeTemplate=fs.readFileSync(require.resolve('../miniprogram/pages/home/index.wxml'),'utf8');
+ const homeLogic=fs.readFileSync(require.resolve('../miniprogram/pages/home/index.js'),'utf8');
+ const accountTemplate=fs.readFileSync(require.resolve('../miniprogram/pages/account/index.wxml'),'utf8');
+ const accountLogic=fs.readFileSync(require.resolve('../miniprogram/pages/account/index.js'),'utf8');
+ assert.doesNotMatch(homeTemplate,/活动文章共创|coCreate/);assert.doesNotMatch(homeLogic,/coCreate|activities\.list/);
+ assert.doesNotMatch(accountTemplate,/共创文章|openArticles/);assert.doesNotMatch(accountLogic,/articleCount|openArticles/);
+});

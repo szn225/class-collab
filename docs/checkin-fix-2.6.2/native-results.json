@@ -1,0 +1,177 @@
+{
+  "exceptions": [],
+  "sizes": {
+    "home": {
+      ".action-grid": {
+        "size": {
+          "width": 350,
+          "height": 204
+        },
+        "offset": {
+          "left": 20,
+          "top": 254.890625
+        }
+      },
+      ".action-card": {
+        "size": {
+          "width": 169,
+          "height": 204
+        },
+        "offset": {
+          "left": 20,
+          "top": 254.890625
+        }
+      },
+      ".item-card": {
+        "size": {
+          "width": 350,
+          "height": 176
+        },
+        "offset": {
+          "left": 20,
+          "top": 595.7890625
+        }
+      }
+    },
+    "create": {
+      ".action-grid": {
+        "size": {
+          "width": 308,
+          "height": 143
+        },
+        "offset": {
+          "left": 41,
+          "top": 283.890625
+        }
+      },
+      ".type-tile": {
+        "size": {
+          "width": 148,
+          "height": 143
+        },
+        "offset": {
+          "left": 41,
+          "top": 283.890625
+        }
+      }
+    },
+    "confirm": {
+      ".primary": {
+        "size": {
+          "width": 350,
+          "height": 50
+        },
+        "offset": {
+          "left": 20,
+          "top": 615.9765625
+        }
+      }
+    },
+    "join": {
+      ".primary": {
+        "size": {
+          "width": 350,
+          "height": 50
+        },
+        "offset": {
+          "left": 20,
+          "top": 424.390625
+        }
+      }
+    },
+    "created": {
+      ".primary": {
+        "size": {
+          "width": 350,
+          "height": 50
+        },
+        "offset": {
+          "left": 20,
+          "top": 645.0859375
+        }
+      }
+    },
+    "manage": {
+      ".primary": {
+        "size": {
+          "width": 350,
+          "height": 50
+        },
+        "offset": {
+          "left": 20,
+          "top": 449.5859375
+        }
+      }
+    },
+    "people": {
+      ".people-grid": {
+        "size": {
+          "width": 350,
+          "height": 364
+        },
+        "offset": {
+          "left": 20,
+          "top": 405.6953125
+        }
+      },
+      ".person": {
+        "size": {
+          "width": 170,
+          "height": 84
+        },
+        "offset": {
+          "left": 20,
+          "top": 405.6953125
+        }
+      }
+    },
+    "onsite": {},
+    "signed": {
+      ".primary": {
+        "size": {
+          "width": 350,
+          "height": 50
+        },
+        "offset": {
+          "left": 20,
+          "top": 523.796875
+        }
+      }
+    },
+    "stats": {},
+    "collaborators": {},
+    "pdf": {
+      ".primary": {
+        "size": {
+          "width": 350,
+          "height": 50
+        },
+        "offset": {
+          "left": 20,
+          "top": 997.1953125
+        }
+      }
+    }
+  },
+  "signature": {
+    "ready": true,
+    "hasInk": true,
+    "strokes": 4,
+    "points": 44,
+    "finite": true,
+    "queued": 0,
+    "drawing": false,
+    "epoch": 1,
+    "timer": null
+  },
+  "signaturePixels": {
+    "inkPixels": 18336,
+    "width": 1044,
+    "height": 1387
+  },
+  "feedbackPreservesInk": true,
+  "afterClear": {
+    "strokes": 0,
+    "queued": 0
+  }
+}

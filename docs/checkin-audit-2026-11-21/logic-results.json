@@ -1,0 +1,23 @@
+{
+  "balanceAfterUncertainRetry": {
+    "balanceBeforeRetry": 10,
+    "displayed": 8,
+    "actual": 10
+  },
+  "zeroLengthInk": {
+    "screen": "signed",
+    "records": 1,
+    "points": 3
+  },
+  "capacity": {
+    "people": 40,
+    "pointsPerSignature": 2000,
+    "reportBytes": 1172182,
+    "setDataPatchBytes": 2344314,
+    "stateBytes": 1453330
+  },
+  "reportRace": {
+    "selectedThen": 2,
+    "afterOldResponse": 1
+  }
+}
