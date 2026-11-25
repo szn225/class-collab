@@ -98,3 +98,7 @@
 .material-checkbox .wx-checkbox-input.wx-checkbox-input-checked{background:var(--ui-green);border-color:var(--ui-green);color:#fff}
 .material-checkbox .wx-checkbox-input.wx-checkbox-input-checked::before{color:#fff;font-size:17px}
 .material-checkbox .wx-checkbox-input.wx-checkbox-input-disabled{opacity:.45}
+.closed-panel{padding:120px 32px;text-align:center}
+.closed-title{font-size:20px;font-weight:600;color:#2B342F;margin-bottom:12px}
+.closed-hint{font-size:15px;color:#65736B;margin-bottom:32px}
+.closed-home{display:inline-block;width:auto;padding:0 32px}

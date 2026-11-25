@@ -1,6 +1,7 @@
 <app-nav title="{{screen === 'home' ? '活动文章共创' : ((screen === 'stream' || screen === 'article') ? '共创活动' : title)}}" show-back="{{true}}" custom-back="{{true}}" bindback="back" bindhome="hub"></app-nav>
 <view class="page {{screen === 'share' ? 'with-share-dock' : ''}} {{screen === 'materials' && displayMaterials.length ? 'with-selection-dock' : ''}} {{screen === 'article' && article && activity.manager ? 'with-article-dock' : ''}} {{screen === 'stream' && activity.status === 'collecting' ? 'with-composer' : ''}}">
 
+ <block wx:if="{{screen === 'closed'}}"><view class="closed-panel"><view class="closed-title">功能暂未开放</view><view class="closed-hint">该功能正在升级中，敬请期待</view><button class="primary closed-home" bindtap="hub">返回首页</button></view></block>
  <view wx:if="{{error}}" class="error"><text>{{error}}</text><button class="link" bindtap="retry">重试</button></view>
  <view wx:if="{{loading}}" class="loading transient-status" aria-live="polite">正在加载…</view><view wx:elif="{{refreshing}}" class="refresh-status transient-status" aria-live="polite">正在更新，现有内容可继续查看</view>
  <view wx:if="{{screen === 'privacy'}}" class="card prose"><view class="h2">隐私说明</view><text>微信身份标识用于关联账号，显示姓名仅用于展示。同名用户不会共享账号。\n\n活动文字和图片仅向有权限的成员展示；确认 AI 任务后，必要资料会发送给模型服务处理。\n\n公开文章通过主动分享的链接访问，管理者可关闭分享。撤回资料不会自动撤回已复制或发布到外部的内容。</text></view>
