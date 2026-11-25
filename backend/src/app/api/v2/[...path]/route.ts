@@ -7,7 +7,7 @@ import { executeGrades } from '@/lib/v2/grades'
 import { execute, authenticate } from '@/lib/v2/domain'
 import { AppError, ensure, token, hash, rate } from '@/lib/v2/model'
 import { readState, transaction } from '@/lib/v2/store'
-import { wechatIdentity, privateHash, adminPassword } from '@/lib/v2/identity'
+import { wechatIdentity, privateHash, adminPassword, h5Identity } from '@/lib/v2/identity'
 import { listLegacy, readLegacy, bindLegacy } from '@/lib/v2/legacy'
 import { inviteQr } from '@/lib/v2/qrcode'
 import { uploadUrl, createImageSigner, verifyUpload } from '@/lib/v2/storage'
@@ -40,6 +40,10 @@ async function handle(request:NextRequest,{params}:{params:{path:string[]}}){
    await transaction(s=>rate(s,'wechat-exchange:'+c.source,30,3600000,c.now))
    c.identity=await wechatIdentity(b.code);c.sessionToken=token()
   }
+  if(command==='auth.h5Login'){
+   await transaction(s=>rate(s,'h5-login:'+c.source,60,3600000,c.now))
+   c.identity=h5Identity(b.deviceId);c.sessionToken=token()
+  }
   if(command==='admin.login'){
    await transaction(s=>rate(s,'admin-attempt:'+c.source,8,3600000,c.now))
    c.adminLogin=adminPassword(b.name,b.password);c.sessionToken=token()
@@ -66,7 +70,7 @@ async function handle(request:NextRequest,{params}:{params:{path:string[]}}){
   const reads=new Set(['account.summary','account.articles','me','activities.list','activity.get','members.list','materials.list','articles.list','article.get','tasks.get','points.list','service.capabilities',...ADMIN_READ_COMMANDS,...CHECKIN_READS]);
   const data=reads.has(command)?execute(await readState(),command,b,c):await transaction(s=>execute(s,command,b,c))
   if(command==='upload.prepare'||command==='profile.avatar.prepare')return response({ok:true,data:{...data,url:await uploadUrl(data.path)}})
-  const profile=['auth.login','account.summary'].includes(command)?data.user:['me','profile.update'].includes(command)?data:command==='points.list'?data.user:null
+  const profile=['auth.login','auth.h5Login','account.summary'].includes(command)?data.user:['me','profile.update'].includes(command)?data:command==='points.list'?data.user:null
   if(profile){const path=profile.avatarPath;delete profile.avatarPath;if(path){try{profile.avatarUrl=await signedImage(path,3600,3500);profile.avatarExpiresAt=Date.now()+3600000}catch{profile.avatarUrl='';profile.avatarExpiresAt=0}}}
   if(command==='members.list')await Promise.all(data.map(async(item:any)=>{const path=item.avatarPath;delete item.avatarPath;if(path){try{item.avatarUrl=await signedImage(path,3600,3500)}catch{item.avatarUrl=''}}}))
   if(command==='materials.list')await Promise.all(data.items.map(async(item:any)=>{const avatarPath=item.avatarPath;delete item.avatarPath;if(avatarPath){try{item.avatarUrl=await signedImage(avatarPath,3600,3500)}catch{item.avatarUrl=''}}if(item.images)item.images=await Promise.all(item.images.map(async(img:any)=>({...img,url:await signedImage(img.path)})))}))

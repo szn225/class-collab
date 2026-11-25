@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>慧共创 · 活动文章共创</title>
+<style>
+:root{--green:#07c160;--green-dark:#06ad56;--bg:#f6f7f9;--card:#ffffff;--ink:#1f2d27;--sub:#65736b;--line:#e8ece9;--danger:#e64340;--accent:#ff8f1f}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;font-size:15px;line-height:1.55}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.hidden{display:none!important}
+button{font-family:inherit;border:none;background:none;cursor:pointer;font-size:15px}
+input,textarea{font-family:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%;background:#fff;color:var(--ink);outline:none}
+input:focus,textarea:focus{border-color:var(--green)}
+textarea{min-height:88px;resize:vertical}
+/* 顶部 */
+.toolbar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:10px 16px}
+.toolbar .brand{font-weight:700;font-size:17px}
+.toolbar .spacer{width:40px}
+.toolbar button{color:var(--sub);padding:4px 8px}
+/* 容器 */
+.screen{max-width:560px;margin:0 auto;padding:16px}
+.h1{font-size:21px;font-weight:700;margin:12px 0 8px}
+.h2{font-size:16px;font-weight:700;margin:16px 0 8px}
+.hint{color:var(--sub);font-size:13px}
+.muted{color:var(--sub)}
+/* 卡片 */
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.card:active{background:#fbfcfb}
+.card .title{font-weight:600;font-size:16px}
+.card .meta{color:var(--sub);font-size:13px;margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--green);color:#fff;border-radius:10px;padding:11px 16px;font-weight:600;width:100%;margin-top:8px}
+.btn:active{background:var(--green-dark)}
+.btn:disabled{opacity:.45}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:active{background:#f2f4f3}
+.btn.small{width:auto;padding:7px 14px;font-size:14px;margin-top:0}
+.btn.danger{background:#fff;color:var(--danger);border:1px solid #f3c6c5}
+.row{display:flex;gap:10px;align-items:center}
+.row .btn{flex:1}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;color:var(--sub);margin-bottom:6px}
+/* 徽标 */
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#eef6f1;color:var(--green-dark);font-weight:600}
+.badge.warn{background:#fff4e8;color:var(--accent)}
+.badge.gray{background:#f0f2f1;color:var(--sub)}
+/* 空态 */
+.empty{text-align:center;padding:48px 20px;color:var(--sub)}
+.empty .big{font-size:40px;margin-bottom:12px}
+/* 邀请码 */
+.invite-code{font-size:32px;font-weight:700;letter-spacing:6px;text-align:center;margin:12px 0;color:var(--green-dark)}
+/* 消息气泡 */
+.msg{display:flex;gap:10px;margin-bottom:14px}
+.msg .avatar{width:36px;height:36px;border-radius:50%;background:#e0f5ea;display:flex;align-items:center;justify-content:center;color:var(--green-dark);font-weight:700;flex:none;font-size:14px}
+.msg .body{flex:1}
+.msg .name{font-size:13px;font-weight:600}
+.msg .time{font-size:12px;color:#b0b8b3;margin-left:8px;font-weight:400}
+.msg .bubble{background:var(--card);border-radius:12px;padding:10px 12px;margin-top:4px;word-break:break-word;white-space:pre-wrap}
+.msg .photos{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.msg .photos img{width:76px;height:76px;object-fit:cover;border-radius:8px}
+/* 编辑器 */
+.composer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px;padding-bottom:calc(12px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+.composer textarea{border:none;padding:0;min-height:40px}
+.composer .photos{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.composer .photos .ph{position:relative}
+.composer .photos img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+.composer .photos .del{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--danger);color:#fff;font-size:13px;line-height:20px}
+.composer .add{width:64px;height:64px;border:1px dashed var(--line);border-radius:8px;color:var(--sub);display:flex;align-items:center;justify-content:center;font-size:26px}
+/* 文章 */
+.article-title{font-size:20px;font-weight:700;margin:12px 0 8px;line-height:1.4}
+.article-body{white-space:pre-wrap;line-height:1.8}
+.article-body img{max-width:100%;border-radius:10px;margin:8px 0;display:block}
+/* toast */
+#toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.78);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;z-index:99;pointer-events:none;opacity:0;transition:opacity .2s}
+#toast.show{opacity:1}
+/* 加载 */
+.loading{text-align:center;padding:24px;color:var(--sub)}
+.error{color:var(--danger);background:#fdf0ef;border-radius:10px;padding:12px;margin-bottom:12px}
+.tabs{display:flex;gap:8px;margin:12px 0;overflow-x:auto}
+.tabs button{flex:none;padding:7px 16px;border-radius:99px;background:#fff;color:var(--sub);border:1px solid var(--line)}
+.tabs button.active{background:var(--green);color:#fff;border-color:var(--green)}
+.center{text-align:center}
+.divider{height:1px;background:var(--line);margin:16px 0}
+.checkbox-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.checkbox-row input{width:auto}
+.material-item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.material-item .txt{flex:1}
+.material-item .imgs{display:flex;gap:4px;flex-wrap:wrap}
+.material-item .imgs img{width:56px;height:56px;object-fit:cover;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <div class="spacer"></div>
+  <div class="brand" id="navTitle">慧共创</div>
+  <button id="backBtn" class="hidden">返回</button>
+</div>
+
+<!-- 首页：活动列表 -->
+<div class="screen hidden" id="screen-home">
+  <div class="h1">共创活动</div>
+  <div class="row">
+    <button class="btn ghost" id="btnJoin">输入邀请码加入</button>
+    <button class="btn" id="btnCreate">创建活动</button>
+  </div>
+  <div id="activityList"></div>
+</div>
+
+<!-- 加入 -->
+<div class="screen hidden" id="screen-join">
+  <div class="h1">加入活动</div>
+  <div class="field">
+    <label>6 位邀请码</label>
+    <input id="joinCode" type="number" maxlength="6" placeholder="输入 6 位邀请码" inputmode="numeric">
+  </div>
+  <button class="btn" id="btnJoinSubmit">进入活动</button>
+</div>
+
+<!-- 创建 -->
+<div class="screen hidden" id="screen-create">
+  <div class="h1">创建活动</div>
+  <div class="field">
+    <label>活动名称 *</label>
+    <input id="createName" maxlength="80" placeholder="例如：一起寻找校园里的秋天">
+  </div>
+  <div class="field">
+    <label>活动说明（可选）</label>
+    <textarea id="createDesc" maxlength="2000" placeholder="简单介绍这个活动"></textarea>
+  </div>
+  <button class="btn" id="btnCreateSubmit">创建活动</button>
+</div>
+
+<!-- 活动详情 -->
+<div class="screen hidden" id="screen-activity">
+  <div id="actHeader"></div>
+  <div class="tabs" id="actTabs"></div>
+  <div id="actContent"></div>
+  <div id="actComposer" class="composer hidden"></div>
+</div>
+
+<!-- 文章查看 -->
+<div class="screen hidden" id="screen-article">
+  <div id="articleBox"></div>
+</div>
+
+<!-- 设置称呼 -->
+<div class="screen hidden" id="screen-name">
+  <div class="h1">怎么称呼你？</div>
+  <div class="hint" style="margin-bottom:16px">填写你的真实姓名或常用称呼，用于在活动中展示</div>
+  <div class="field">
+    <label>显示姓名</label>
+    <input id="nameInput" maxlength="30" placeholder="真实姓名或常用称呼">
+  </div>
+  <button class="btn" id="btnNameSave">保存</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var BASE = (function(){
+  // 同域部署时用相对路径，跨域调试时可用 localStorage 覆盖
+  return localStorage.getItem('hui.apiBase') || '';
+})();
+var API = BASE + '/api/v2/';
+
+var state = {
+  token: localStorage.getItem('hui.token') || '',
+  user: JSON.parse(localStorage.getItem('hui.user') || 'null'),
+  deviceId: null,
+  screen: 'home',
+  stack: [],
+  activities: [],
+  activity: null,
+  materials: [],
+  article: null,
+  photos: [],
+  tab: 'stream',
+  checked: {} // materialId -> true
+};
+
+function deviceId(){
+  if(state.deviceId) return state.deviceId;
+  var d = localStorage.getItem('hui.deviceId');
+  if(!d){ d = 'h5_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,18); localStorage.setItem('hui.deviceId', d); }
+  state.deviceId = d; return d;
+}
+
+function toast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer); t._timer = setTimeout(function(){ t.classList.remove('show'); }, 1800);
+}
+
+function requestId(){
+  return 'r_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,14);
+}
+
+async function call(command, data, opId){
+  var res;
+  try{
+    res = await fetch(API + command.replace(/\./g,'/'), {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + state.token },
+      body: JSON.stringify(Object.assign({}, data, { requestId: opId || requestId() }))
+    });
+  }catch(e){ throw new Error('网络连接失败，请重试'); }
+  var body;
+  try{ body = await res.json(); }catch(e){ body = {}; }
+  if(res.status >= 200 && res.status < 300 && body.ok) return body.data;
+  var err = new Error(body.error || '服务暂不可用，请稍后重试');
+  err.status = res.status; err.code = body.code;
+  if(res.status === 401) clearSession();
+  throw err;
+}
+
+function clearSession(){
+  state.token = ''; state.user = null;
+  localStorage.removeItem('hui.token'); localStorage.removeItem('hui.user');
+}
+
+function saveSession(token, user){
+  state.token = token; state.user = user;
+  localStorage.setItem('hui.token', token); localStorage.setItem('hui.user', JSON.stringify(user));
+}
+
+async function ensureLogin(){
+  if(state.token && state.user) return;
+  var r = await call('auth.h5Login', { deviceId: deviceId() });
+  saveSession(r.token, r.user);
+}
+
+async function ensureName(){
+  if(state.user && state.user.name) return true;
+  // 跳转到称呼设置页
+  state.pendingAfterName = state.screen;
+  show('name');
+  return false;
+}
+
+async function saveName(){
+  var name = document.getElementById('nameInput').value.trim();
+  if(!name) return toast('请填写称呼');
+  try{
+    var u = await call('profile.update', { name: name });
+    saveSession(state.token, u);
+    toast('已保存');
+    var target = state.pendingAfterName || 'home';
+    state.pendingAfterName = null;
+    // 回到之前页面并继续
+    state.screen = target;
+    render();
+  }catch(e){ toast(e.message); }
+}
+
+// ---- 导航 ----
+var screens = ['home','join','create','activity','article','name'];
+function show(name){
+  state.stack.push(state.screen);
+  state.screen = name;
+  render();
+}
+
+function back(){
+  if(state.stack.length) state.screen = state.stack.pop();
+  render();
+}
+
+function render(){
+  screens.forEach(function(s){ document.getElementById('screen-'+s).classList.add('hidden'); });
+  document.getElementById('screen-'+state.screen).classList.remove('hidden');
+  document.getElementById('backBtn').classList.toggle('hidden', state.stack.length === 0);
+  var title = {home:'慧共创',join:'加入活动',create:'创建活动',activity:(state.activity?state.activity.name:'活动'),article:(state.article?state.article.title:'文章'),name:'填写称呼'}[state.screen];
+  document.getElementById('navTitle').textContent = title;
+  if(state.screen==='activity') renderActivity();
+  if(state.screen==='article') renderArticle();
+}
+
+// ---- 首页 ----
+async function loadActivities(){
+  await ensureLogin();
+  state.activities = await call('activities.list', {});
+  var box = document.getElementById('activityList');
+  if(!state.activities.length){
+    box.innerHTML = '<div class="empty"><div class="big">📝</div><div>还没有共创活动<br>点击上方「创建活动」开始</div></div>';
+    return;
+  }
+  box.innerHTML = state.activities.map(function(a){
+    var statusText = {collecting:'收集中',paused:'暂停收集',archived:'已归档'}[a.status] || a.status;
+    return '<div class="card" data-id="'+a.id+'">'+
+      '<div class="title">'+esc(a.name)+' <span class="badge '+ (a.formed?'':'gray') +'">'+statusText+'</span></div>'+
+      '<div class="meta"><span>'+a.memberCount+' 人</span><span>'+a.materialCount+' 份资料</span>'+
+      (a.role==='owner'?'<span class="muted">由我发起</span>':a.role==='collaborator'?'<span class="muted">协作</span>':'')+
+      '</div></div>';
+  }).join('');
+  box.querySelectorAll('.card').forEach(function(el){
+    el.addEventListener('click', function(){
+      var id = el.getAttribute('data-id');
+      state.activity = state.activities.find(function(x){return x.id===id;});
+      state.tab = 'stream';
+      show('activity');
+    });
+  });
+}
+
+// ---- 创建 ----
+async function createActivity(){
+  if(!(await ensureName())) return;
+  var name = document.getElementById('createName').value.trim();
+  var desc = document.getElementById('createDesc').value.trim();
+  if(!name) return toast('请填写活动名称');
+  try{
+    var a = await call('activity.create', { name:name, description:desc }, requestId());
+    state.activities.unshift(a);
+    state.activity = a; state.tab='stream';
+    show('activity');
+  }catch(e){ toast(e.message); }
+}
+
+// ---- 加入 ----
+async function joinActivity(){
+  var code = document.getElementById('joinCode').value.trim();
+  if(!/^\d{6}$/.test(code)) return toast('请输入 6 位邀请码');
+  if(!(await ensureName())) return;
+  try{
+    var a = await call('activity.join', { inviteCode: code }, requestId());
+    state.activity = a; state.tab='stream';
+    show('activity');
+  }catch(e){ toast(e.message); }
+}
+
+// ---- 活动详情 ----
+async function loadActivity(){
+  await ensureLogin();
+  try{
+    state.activity = await call('activity.get', { activityId: state.activity.id });
+  }catch(e){ toast(e.message); }
+}
+
+function renderActivity(){
+  var a = state.activity;
+  if(!a) return;
+  var header = document.getElementById('actHeader');
+  var statusText = {collecting:'收集中',paused:'暂停收集',archived:'已归档'}[a.status];
+  header.innerHTML =
+    '<div class="h1">'+esc(a.name)+' <span class="badge">'+statusText+'</span></div>'+
+    '<div class="hint">'+esc(a.description||'')+'</div>'+
+    '<div class="meta" style="margin-top:8px">'+
+    '<span>'+a.memberCount+' 位成员</span>'+
+    (a.inviteCode ? '<span>邀请码 <b>'+a.inviteCode+'</b></span>' : '')+
+    (a.role==='owner'||a.role==='collaborator' ? '<button class="btn small ghost" id="btnInvite">邀请成员</button>' : '')+
+    '</div>';
+
+  var tabs = document.getElementById('actTabs');
+  var isMgr = a.role==='owner'||a.role==='collaborator';
+  tabs.innerHTML = '';
+  [['stream','资料'], ['materials','选材'], ['article','文章'], ['settings','管理']].forEach(function(t){
+    if(t[0]==='materials' && !isMgr) return;
+    if(t[0]==='settings' && !isMgr) return;
+    var b = document.createElement('button');
+    b.textContent = t[1];
+    if(state.tab===t[0]) b.classList.add('active');
+    b.addEventListener('click', function(){ state.tab=t[0]; renderActivity(); });
+    tabs.appendChild(b);
+  });
+
+  var inviteBtn = document.getElementById('btnInvite');
+  if(inviteBtn) inviteBtn.addEventListener('click', inviteMember);
+
+  loadActivityContent();
+}
+
+async function loadActivityContent(){
+  var c = document.getElementById('actContent');
+  var composer = document.getElementById('actComposer');
+  composer.classList.add('hidden');
+  var a = state.activity;
+
+  if(state.tab==='stream'){ await loadMaterials(); renderStream(); showComposer(a.status==='collecting'); }
+  else if(state.tab==='materials'){ await loadMaterials(); renderSelection(); }
+  else if(state.tab==='article'){ await loadArticle(); renderArticleTab(); }
+  else if(state.tab==='settings'){ renderSettings(); }
+}
+
+async function loadMaterials(){
+  await ensureLogin();
+  var r = await call('materials.list', { activityId: state.activity.id });
+  state.materials = r.items || [];
+}
+
+function renderStream(){
+  var c = document.getElementById('actContent');
+  if(!state.materials.length){
+    c.innerHTML = '<div class="empty"><div class="big">📭</div><div>还没有资料，发送文字或图片开始记录</div></div>';
+    return;
+  }
+  c.innerHTML = state.materials.map(function(m){
+    var name = m.name || '成员';
+    var imgs = (m.images||[]).map(function(im){ return '<img src="'+im.url+'">'; }).join('');
+    return '<div class="msg"><div class="avatar">'+esc(name.charAt(0))+'</div><div class="body">'+
+      '<span class="name">'+esc(name)+'</span>'+
+      (m.text ? '<div class="bubble">'+esc(m.text)+'</div>' : '')+
+      (imgs ? '<div class="photos">'+imgs+'</div>' : '')+
+      '</div></div>';
+  }).join('');
+}
+
+function showComposer(show){
+  var composer = document.getElementById('actComposer');
+  if(!show){ composer.classList.add('hidden'); return; }
+  composer.classList.remove('hidden');
+  composer.innerHTML =
+    '<textarea id="msgText" placeholder="填写文字说明…"></textarea>'+
+    '<div class="photos" id="msgPhotos"></div>'+
+    '<div class="row"><button class="btn ghost small" id="msgAddPhoto">＋ 添加图片</button>'+
+    '<button class="btn small" id="msgSend">发送</button></div>';
+  state.photos = [];
+  document.getElementById('msgAddPhoto').addEventListener('click', pickPhotos);
+  document.getElementById('msgSend').addEventListener('click', sendMaterial);
+}
+
+function pickPhotos(){
+  var inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/jpeg,image/png,image/webp'; inp.multiple = true;
+  inp.onchange = function(){
+    Array.from(inp.files).forEach(function(f){
+      if(state.photos.length >= 3) return toast('每次最多 3 张图片');
+      state.photos.push(f);
+    });
+    renderPhotos();
+  };
+  inp.click();
+}
+
+function renderPhotos(){
+  var box = document.getElementById('msgPhotos');
+  box.innerHTML = state.photos.map(function(f,i){
+    return '<div class="ph"><img src="'+URL.createObjectURL(f)+'"><button class="del" data-i="'+i+'">×</button></div>';
+  }).join('');
+  box.querySelectorAll('.del').forEach(function(el){
+    el.addEventListener('click', function(){
+      state.photos.splice(Number(el.getAttribute('data-i')),1); renderPhotos();
+    });
+  });
+}
+
+function mimeOf(file){
+  if(file.type==='image/jpeg'||file.type==='image/png'||file.type==='image/webp') return file.type;
+  return 'image/jpeg';
+}
+
+async function uploadPhoto(file){
+  var prepared = await call('upload.prepare', { activityId: state.activity.id, size: file.size, mime: mimeOf(file) });
+  // PUT 到签名 URL
+  await fetch(prepared.url, { method:'PUT', headers:{ 'Content-Type': mimeOf(file) }, body: file });
+  var done = await call('upload.complete', { activityId: state.activity.id, uploadId: prepared.id });
+  return done.id;
+}
+
+async function sendMaterial(){
+  var text = document.getElementById('msgText').value.trim();
+  if(!text && !state.photos.length) return toast('请输入文字或添加图片');
+  if(!(await ensureName())) return;
+  try{
+    var uploadIds = [];
+    for(var i=0;i<state.photos.length;i++){
+      toast('正在上传图片 '+(i+1)+'/'+state.photos.length+'…');
+      uploadIds.push(await uploadPhoto(state.photos[i]));
+    }
+    await call('material.send', { activityId: state.activity.id, text: text, uploadIds: uploadIds }, requestId());
+    toast('已发送');
+    state.photos = [];
+    await loadActivityContent();
+  }catch(e){ toast(e.message); }
+}
+
+// ---- 选材 ----
+function renderSelection(){
+  var c = document.getElementById('actContent');
+  if(!state.materials.length){
+    c.innerHTML = '<div class="empty"><div class="big">📭</div><div>还没有资料，先去「资料」页上传</div></div>';
+    return;
+  }
+  c.innerHTML = '<div class="hint">勾选要用于生成文章的资料</div>' + state.materials.map(function(m){
+    var imgs = (m.images||[]).map(function(im){ return '<img src="'+im.url+'">'; }).join('');
+    return '<div class="material-item"><input type="checkbox" data-id="'+m.id+'">'+
+      '<div class="txt"><div>'+esc(m.text||'（图片资料）')+'</div>'+
+      (imgs?'<div class="imgs">'+imgs+'</div>':'')+'</div></div>';
+  }).join('') + '<button class="btn" id="btnGenerate">生成文章草稿</button>';
+
+  c.querySelectorAll('input[type=checkbox]').forEach(function(el){
+    el.checked = !!state.checked[el.getAttribute('data-id')];
+    el.addEventListener('change', function(){
+      state.checked[el.getAttribute('data-id')] = el.checked;
+    });
+  });
+  document.getElementById('btnGenerate').addEventListener('click', generateArticle);
+}
+
+async function generateArticle(){
+  var ids = Object.keys(state.checked).filter(function(k){ return state.checked[k]; });
+  if(!ids.length) return toast('请先勾选资料');
+  try{
+    toast('正在生成文章，请稍候…');
+    var q = await call('task.quote', { activityId: state.activity.id, mode:'specified', materialIds: ids }, requestId());
+    var t = await call('task.start', { activityId: state.activity.id, quoteId: q.id }, requestId());
+    await pollTask(t);
+    toast('文章已生成');
+    state.tab = 'article';
+    renderActivity();
+  }catch(e){ toast(e.message); }
+}
+
+async function pollTask(task){
+  var maxWait = 180000, interval = 3000, waited = 0;
+  while(waited < maxWait){
+    await new Promise(function(r){ setTimeout(r, interval); });
+    waited += interval;
+    var t = await call('tasks.get', { activityId: state.activity.id, taskId: task.id });
+    if(t.stage==='succeeded') return;
+    if(t.stage==='failed') throw new Error(t.error || '生成失败，请重试');
+    if(t.stage==='review') throw new Error('任务需要核实，请稍后查看');
+  }
+  throw new Error('生成超时，请稍后在文章页查看');
+}
+
+// ---- 文章 ----
+async function loadArticle(){
+  await ensureLogin();
+  state.article = await call('article.get', { activityId: state.activity.id });
+}
+
+function renderArticleTab(){
+  var c = document.getElementById('actContent');
+  if(!state.article){
+    c.innerHTML = '<div class="empty"><div class="big">📄</div><div>'+
+      (state.activity.role==='owner'||state.activity.role==='collaborator' ? '先选材，再生成文章草稿' : '等待管理者生成文章')+
+      '</div></div>';
+    return;
+  }
+  c.innerHTML = '<div class="article-title">'+esc(state.article.title||'')+'</div>'+
+    '<div class="article-body">'+articleHtml(state.article)+'</div>'+
+    '<div class="divider"></div>'+
+    '<div class="row">'+
+    (state.activity.role==='owner'||state.activity.role==='collaborator'
+      ? '<button class="btn" id="btnFinalize">定稿并生成分享链接</button>'
+      : '')+
+    '</div>';
+
+  var fb = document.getElementById('btnFinalize');
+  if(fb) fb.addEventListener('click', finalizeArticle);
+}
+
+function articleHtml(v){
+  var body = (v.body||'').replace(/\n/g,'<br>');
+  if(v.images && v.images.length){
+    var imgs = v.images.map(function(im){ return '<img src="'+im.url+'">'; }).join('');
+    body += imgs;
+  }
+  return body;
+}
+
+async function finalizeArticle(){
+  try{
+    await call('article.finalizePublish', { activityId: state.activity.id, revision: state.article.revision }, requestId());
+    var s = await call('article.share', { activityId: state.activity.id }, requestId());
+    // 显示分享链接
+    var url = location.origin + '/s/' + s.token;
+    var c = document.getElementById('actContent');
+    c.innerHTML += '<div class="divider"></div><div class="h2">分享链接</div>'+
+      '<div class="hint">复制链接发给群成员即可阅读文章</div>'+
+      '<input readonly value="'+url+'" onclick="this.select()">'+
+      '<button class="btn" id="btnCopyLink">复制链接</button>';
+    document.getElementById('btnCopyLink').addEventListener('click', function(){
+      navigator.clipboard.writeText(url).then(function(){ toast('已复制'); });
+    });
+  }catch(e){ toast(e.message); }
+}
+
+// ---- 管理 ----
+function renderSettings(){
+  var c = document.getElementById('actContent');
+  var a = state.activity;
+  var statusAction = a.status==='collecting' ? '暂停收集' : '恢复收集';
+  c.innerHTML =
+    '<div class="card"><div class="title">活动设置</div></div>'+
+    (a.role==='owner' ? '<button class="btn ghost" id="btnToggleStatus">'+statusAction+'</button>' : '');
+  var tb = document.getElementById('btnToggleStatus');
+  if(tb) tb.addEventListener('click', toggleStatus);
+}
+
+async function toggleStatus(){
+  var a = state.activity;
+  var next = a.status==='collecting' ? 'paused' : 'collecting';
+  try{
+    state.activity = await call('activity.update', { activityId: a.id, status: next }, requestId());
+    toast('已'+(next==='paused'?'暂停':'恢复')+'收集');
+    renderActivity();
+  }catch(e){ toast(e.message); }
+}
+
+// ---- 邀请 ----
+function inviteMember(){
+  var a = state.activity;
+  var code = a.inviteCode || '';
+  var url = location.origin + location.pathname + '?invite=' + code;
+  var c = document.getElementById('actContent');
+  c.innerHTML = '<div class="center"><div class="h2">邀请成员</div>'+
+    '<div class="invite-code">'+code+'</div>'+
+    '<div class="hint">把邀请码或链接发给成员</div>'+
+    '<input readonly value="'+url+'" onclick="this.select()" style="margin-top:12px">'+
+    '<button class="btn" id="btnCopyInvite">复制邀请链接</button></div>';
+  document.getElementById('btnCopyInvite').addEventListener('click', function(){
+    navigator.clipboard.writeText(url).then(function(){ toast('已复制'); });
+  });
+}
+
+// ---- 文章独立页 ----
+function renderArticle(){
+  var box = document.getElementById('articleBox');
+  if(state.article){
+    box.innerHTML = '<div class="article-title">'+esc(state.article.title||'')+'</div>'+
+      '<div class="article-body">'+articleHtml(state.article)+'</div>';
+  }
+}
+
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, function(ch){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+  });
+}
+
+// ---- 入口 ----
+function bootstrap(){
+  document.getElementById('backBtn').addEventListener('click', back);
+  document.getElementById('btnCreate').addEventListener('click', function(){ show('create'); });
+  document.getElementById('btnJoin').addEventListener('click', function(){ show('join'); });
+  document.getElementById('btnCreateSubmit').addEventListener('click', createActivity);
+  document.getElementById('btnJoinSubmit').addEventListener('click', joinActivity);
+  document.getElementById('btnNameSave').addEventListener('click', saveName);
+
+  // URL 带 invite 参数直接进入邀请流程
+  var params = new URLSearchParams(location.search);
+  var invite = params.get('invite');
+  if(invite && /^\d{6}$/.test(invite)){
+    document.getElementById('joinCode').value = invite;
+    show('join');
+  }
+
+  loadActivities().catch(function(e){
+    if(e.status===401){ clearSession(); }
+    toast(e.message);
+  });
+  render();
+}
+
+document.addEventListener('DOMContentLoaded', bootstrap);
+})();
+</script>
+</body>
+</html>

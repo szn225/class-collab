@@ -14,8 +14,8 @@ export function authenticate(s:State,c:Context,admin=false) {
 }
 export function execute(s:State,command:string,b:Row,c:Context):any {
  const now=c.now
- if(command==='auth.login') {
-  ensure(c.identity&&c.sessionToken,'微信身份验证失败',401)
+ if(command==='auth.login'||command==='auth.h5Login') {
+  ensure(c.identity&&c.sessionToken,'身份验证失败',401)
   rate(s,'login:'+c.source,30,3600000,now)
   let u=s.users.find(x=>x.identity===c.identity)
   if(!u){u={id:id(),identity:c.identity,name:'',state:'active',balance:0,frozen:0,createdAt:now,aiPaused:false,giftClaimed:true};s.users.push(u);record(s,u,s.config.gift,0,'gift','gift:'+u.id,now,'新用户一次性赠点')}
