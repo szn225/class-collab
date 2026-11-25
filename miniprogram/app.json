@@ -2,9 +2,7 @@
   "pages": [
     "pages/home/index",
     "pages/account/index",
-    "pages/co-create/index",
-    "pages/login/index",
-    "pages/shared-article/index"
+    "pages/login/index"
   ],
   "window": {
     "navigationBarBackgroundColor": "#FFFFFF",
