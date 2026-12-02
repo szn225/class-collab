@@ -172,17 +172,24 @@ input::placeholder,textarea::placeholder{font-size:15px;color:var(--ui-muted);fo
 .assistant-onsite .person-state{flex:none;margin-top:0;white-space:nowrap;font-size:14px}
 .onsite-count{margin-top:22px;text-align:right}
 @media(max-width:350px){.assistant.assistant-onsite .people-grid .person{padding:14px 10px}.assistant-onsite .person-copy{gap:6px}.assistant-onsite .person-name{font-size:16px}}
-.roster-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 26px}
-.roster-actions{display:flex;align-items:center;gap:12px;min-width:0}
-.roster-count{font-size:19px;font-weight:600;white-space:nowrap}
-.assistant .roster-add{display:flex;align-items:center;gap:5px;width:auto;min-height:40px;margin:0;padding:8px 10px;background:var(--ui-surface-soft);border:0;border-radius:0;color:var(--ui-ink);font-size:16px;line-height:1.4}
-.roster-search{flex:none;width:162px;min-height:40px;padding-left:10px;border-radius:10px}
-.roster-search input{min-width:0;height:40px;font-size:15px}
-.assistant .people-grid .roster-person{min-height:108px;padding:16px 24px;align-items:center;justify-content:flex-start;background:var(--ui-surface);border-color:var(--ui-line)}
-.assistant .people-grid .roster-person[disabled]{background:var(--ui-surface);border-color:var(--ui-line)}
-.roster-person-name{font-size:20px;line-height:1.5;font-weight:500;overflow-wrap:anywhere}
-.roster-note{margin-top:42px}
-@media(max-width:350px){.roster-toolbar{gap:8px}.roster-actions{gap:8px}.assistant .roster-add{padding:8px}.roster-search{width:130px}.assistant .people-grid .roster-person{padding:14px 16px}.roster-person-name{font-size:18px}}
+.assistant-roster{min-height:100vh;padding:12px 12px 32px;background:var(--ui-surface);box-sizing:border-box}
+.roster-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px 12px;border-bottom:1px solid var(--ui-line)}
+.roster-actions{display:flex;align-items:center;gap:8px;min-width:0}
+.roster-count{font-size:16px;font-weight:600;white-space:nowrap}
+.assistant .roster-add{display:flex;align-items:center;gap:4px;width:auto;min-height:44px;margin:0;padding:0 6px;background:var(--ui-surface-soft);border:0;border-radius:6px;color:var(--ui-ink);font-size:15px;white-space:nowrap}
+.roster-search{flex:0 1 132px;width:132px;min-width:72px;min-height:44px;padding:0 8px;border-radius:6px;box-sizing:border-box}
+.roster-search input{flex:1;min-width:0;height:42px;padding:0;font-size:15px}
+.roster-list{padding:0 6px}
+.roster-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;min-height:72px;padding:8px 0 8px 6px;border-bottom:1px solid var(--ui-line-soft);box-sizing:border-box}
+.roster-person-name{font-size:17px;line-height:1.5;font-weight:600;overflow-wrap:anywhere}
+.roster-totals{display:flex;gap:6px;align-items:center;font-size:15px;color:var(--ui-muted);white-space:nowrap}
+.roster-number{font-weight:650;color:var(--ui-ink);font-variant-numeric:tabular-nums}
+.assistant .roster-edit{min-width:44px;min-height:44px;margin:0;padding:0}
+.assistant.roster-overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;max-width:none;margin:0;padding:0;background:rgba(20,35,28,.42)}
+.roster-sheet{width:100%;max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:16px 20px calc(18px + env(safe-area-inset-bottom));background:var(--ui-surface);border-radius:18px 18px 0 0;box-sizing:border-box}
+.assistant .roster-sheet input{min-height:44px}
+.assistant .roster-remove{min-height:44px;margin:0;color:var(--ui-danger)}
+@media(max-width:350px){.roster-row{gap:5px}.roster-totals{gap:4px}}
 .report-title{margin:0 0 20px}
 .round-tabs{display:block;width:100%;margin-bottom:18px;white-space:nowrap;overflow-x:auto}
 .round-tab-track{display:inline-flex;gap:8px;padding:2px 0}
@@ -216,3 +223,27 @@ input::placeholder,textarea::placeholder{font-size:15px;color:var(--ui-muted);fo
 @media(max-width:350px){.assistant-home .home-actions .action-card{padding-left:8px;padding-right:8px}.assistant-home .home-actions .action-note{font-size:12px}}
 
 .assistant-home .item-time{font-size:13px;font-weight:300}
+
+/* Prize setup follows the existing warm-white and pine-green controls. */
+.lottery-help,.lottery-settings-card,.lottery-record-heading{margin-top:14px}
+.lottery-copy{margin-top:16px}
+.lottery-connection .lottery-disclosure{margin:6px 0 0;min-height:40px;padding-left:0;justify-content:flex-start;gap:5px}
+.lottery-detail{padding:12px 0;border-top:1px solid var(--ui-line-soft)}
+.lottery-detail .secondary{margin:10px 0 0}
+.lottery-settings-link{margin:12px 0}
+.lottery-locked-row{display:flex;align-items:center;gap:8px;min-height:54px;color:var(--ui-muted)}
+.lottery-locked-row>text:nth-last-child(2){flex:1}
+.lottery-record-heading{margin-bottom:10px}
+.lottery-record{padding:10px 0;border-bottom:1px solid var(--ui-line-soft)}
+.lottery-record:first-child{padding-top:0}
+.lottery-record:last-child{border-bottom:0;padding-bottom:0}
+.lottery-record .label{margin:0;overflow-wrap:anywhere}
+.lottery-names{margin-top:5px;line-height:1.6;overflow-wrap:anywhere}
+.lottery-round{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;margin-top:12px;border:1px solid var(--ui-line);border-radius:10px}
+.lottery-edit{padding:0 12px}
+.lottery-prize{display:grid;grid-template-columns:22px minmax(0,1fr) 56px 16px 29px;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--ui-line-soft)}
+.lottery-prize:last-child{border-bottom:0}
+.lottery-prize input{min-width:0;height:42px;padding:0 6px}
+.lottery-order{color:var(--ui-green);background:var(--ui-green-soft);border-radius:6px;text-align:center}
+.lottery-options{padding:0;margin:0}
+.lottery-save{text-align:center;margin-top:16px}

@@ -17,7 +17,8 @@
     "test:grades:unit": "vitest run --config vitest.grades.config.mjs",
     "test:performance": "node --test ../scripts/page-performance.test.cjs",
     "test:profile": "node --test ../scripts/profile-http.test.cjs ../scripts/profile-mini.test.cjs",
-    "test:all": "node --test ../scripts/*.test.cjs"
+    "test:all": "cd .. && node --test scripts/*.test.cjs",
+    "check": "npm run test:all && npm run test:grades:unit && npm run typecheck:mini && npm run build"
   },
   "dependencies": {
     "fontkit": "^3.0.0",

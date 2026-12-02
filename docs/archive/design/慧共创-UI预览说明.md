@@ -4,17 +4,17 @@
 
 对应 PRD：`docs/慧共创-产品需求说明书-PRD-v1.0.md`。
 
-本次交付为独立浏览器交互原型，位于 `ui-preview/`，不改动现有小程序、业务接口、数据库或线上部署。所有数据、生成任务、点数与权限操作均为演示，不具备真实认证或权限隔离能力。界面确认后再进入正式前后端开发。
+本次交付为独立浏览器交互原型，现归档于 `docs/archive/design/ui-preview/`，不改动现有小程序、业务接口、数据库或线上部署。所有数据、生成任务、点数与权限操作均为演示，不具备真实认证或权限隔离能力。该原型只保留设计演变证据，不属于当前运行入口。
 
 ## 查看
 
 在项目根目录运行：
 
 ```sh
-python3 -m http.server 4173 --directory ui-preview --bind 127.0.0.1
+python3 -m http.server 4173 --directory docs/archive/design/ui-preview --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:4173 。也可直接浏览器打开 `ui-preview/index.html`。
+打开 http://127.0.0.1:4173 。也可在仓库根目录直接打开 `docs/archive/design/ui-preview/index.html`。
 
 顶部切换电脑工作台、小程序预览、平台后台。切换仅用于原型审阅，正式产品的管理空间须独立认证。
 
@@ -71,4 +71,4 @@ python3 -m http.server 4173 --directory ui-preview --bind 127.0.0.1
 
 浏览器验证通过：登录和姓名填写；创建表单仅两项；新活动素材/文章为空；发送失败保留文字与重试；任务冻结和结算；成功不关闭收集；保存文章保留旧版本；参与者无管理入口；协作者默认无消费授权；余额不足无确认按钮。主要手机页面在 390px 下无横向溢出。各页面可渲染，不代表微信真机和真实业务验收完成。
 
-浏览器验收脚本：`ui-preview/check-flow.mjs`（用于本次 ego-browser 空间，重新运行时需替换空间 ID）。
+浏览器验收脚本：`docs/archive/design/ui-preview/check-flow.mjs`（用于当时的 ego-browser 空间，重新运行时需替换空间 ID 与截图路径）。

@@ -1,7 +1,8 @@
 import { layoutDefaults } from './layout'
 import { billingDefaults, pointUnits } from './billing'
 import { imageDefaults, imageLimits, State, Row, ensure, userView, activeTask } from './model'
-export const ADMIN_READ_COMMANDS=['admin.overview','admin.operation.get','admin.users','admin.user.detail','admin.user.ledger','admin.tasks','admin.task.detail','admin.activities','admin.audit','admin.config']
+import { pointRule, pointRuleDefaults, toolPointActions } from './point-rules'
+export const ADMIN_READ_COMMANDS=['admin.overview','admin.operation.get','admin.users','admin.user.detail','admin.user.ledger','admin.tasks','admin.task.detail','admin.activities','admin.checkins','admin.audit','admin.config']
 const stages=['queued','vision','writing','review','succeeded','failed']
 function query(b:Row){
  const page=Number(b.page??1),pageSize=Number(b.pageSize??20)
@@ -18,7 +19,7 @@ function enumFilter(value:unknown,allowed:string[]){ensure(value===undefined||va
 const taskView=(t:Row,s:State)=>({id:t.id,activityId:t.activityId,activityName:s.activities.find(a=>a.id===t.activityId)?.name||'活动已不可用',ownerId:t.ownerId,ownerName:s.users.find(u=>u.id===t.ownerId)?.name||'',userId:t.userId,stage:t.stage,kind:t.kind||'writing',price:t.price,billingMode:t.billingMode||'fixed',chargedPoints:t.chargedPoints,returnedPoints:t.returnedPoints,billingVerified:t.billingVerified,platformCoveredPoints:t.platformCoveredPoints,billingRates:t.billingRates,costCents:t.costCents||0,reserveCents:t.reserveCents||0,usageCostCents:t.supplierCostUnverified||!Number.isFinite(t.supplierCostCents)?null:t.supplierCostCents,createdAt:t.createdAt,finishedAt:t.finishedAt||null,error:t.error||'',configVersion:t.configVersion,model:t.model||'',visionModel:t.visionEnabled?t.visionModel||'':'',canRestore:Boolean(t.results?.body&&t.results?.title&&(!t.withLayout||t.results?.layout?.html)),usage:(t.usage||[]).map((u:Row)=>({kind:u.kind,model:u.model||'',prompt_tokens:Number(u.prompt_tokens)||0,completion_tokens:Number(u.completion_tokens)||0,total_tokens:Number(u.total_tokens)||0}))})
 export function adminRead(s:State,command:string,b:Row,now:number,usage:(prefix:string)=>number,today:string):any{
  if(command==='admin.operation.get'){ensure(typeof b.operationId==='string'&&/^[a-zA-Z0-9_-]{12,100}$/.test(b.operationId)&&['admin.points','admin.user','admin.activity','admin.configure','admin.resolve'].includes(b.command),'操作标识无效');const found=s.requests.find(r=>r.key==='platform-admin:'+b.command+':'+b.operationId);return found?{confirmed:true,result:found.result,at:found.at}:{confirmed:false}}
- if(command==='admin.config')return {current:{...billingDefaults,...layoutDefaults,...imageDefaults,...s.config,...imageLimits(s)},history:s.configHistory}
+ if(command==='admin.config')return {current:{...billingDefaults,...layoutDefaults,...imageDefaults,...pointRuleDefaults,...s.config,...imageLimits(s)},history:s.configHistory,toolPointRules:toolPointActions.map(action=>({action,...pointRule(s,action),...s.pointRuleChanges?.[action]}))}
  if(command==='admin.overview'){
   const reserved=s.tasks.filter(activeTask).reduce((n,t)=>n+(t.reserveCents||0),0),period=(prefix:string,limit:number,unlimited=false)=>{const occupied=usage(prefix);return {period:prefix,limitCents:limit,occupiedCents:occupied,reservedCents:reserved,settledCents:Math.max(0,occupied-reserved),remainingCents:unlimited&&limit===0?null:Math.max(0,limit-occupied)}}
   return {users:s.users.length,activities:s.activities.length,tasks:s.tasks.map(t=>({id:t.id,activityId:t.activityId,stage:t.stage,kind:t.kind||'writing',price:t.price,billingMode:t.billingMode||'fixed',chargedPoints:t.chargedPoints,returnedPoints:t.returnedPoints,billingVerified:t.billingVerified,platformCoveredPoints:t.platformCoveredPoints,billingRates:t.billingRates,createdAt:t.createdAt})),config:s.config,balances:s.users.reduce((n,u)=>n+pointUnits(u.balance),0)/10,frozen:s.users.reduce((n,u)=>n+pointUnits(u.frozen),0)/10,costCents:s.tasks.reduce((n,t)=>n+(t.costCents||0),0),reservedCents:reserved,counts:Object.fromEntries(stages.map(k=>[k,s.tasks.filter(t=>t.stage===k).length])),budget:{timezone:'Asia/Shanghai',asOf:now,daily:period(today,s.config.dailyBudget),monthly:period(today.slice(0,7),s.config.monthlyBudget,true)}}
@@ -45,6 +46,18 @@ export function adminRead(s:State,command:string,b:Row,now:number,usage:(prefix:
   enumFilter(b.status,['collecting','paused','archived']);enumFilter(b.ai,['enabled','paused'])
   const rows=ordered(s.activities).map(a=>({id:a.id,name:a.name,ownerId:a.ownerId,ownerName:s.users.find(u=>u.id===a.ownerId)?.name||'',status:a.status,aiPaused:Boolean(a.aiPaused),members:a.members.filter((m:Row)=>!m.removed).length,materials:a.materials.length,createdAt:a.createdAt})).filter(a=>matches(a,q,['id','name','ownerId','ownerName'])&&(!b.status||a.status===b.status)&&(!b.ai||(b.ai==='paused')===a.aiPaused)&&(!b.userId||a.ownerId===b.userId))
   return b.page===undefined?rows:pageRows(rows,q)
+ }
+ if(command==='admin.checkins'){
+  const projects=ordered(s.checkins??[]).filter(project=>matches(project,q,['id','name','ownerId'])).map(project=>{
+   const lottery=project.lottery,round=project.rounds.find((row:Row)=>row.number===lottery?.round)??project.rounds.at(-1)
+   const batches:Row[]=lottery?.batches??[]
+   const awards:Row[]=(lottery?.awards??[]).map((award:Row)=>({name:award.name,limit:award.limit,
+    drawn:batches.filter(batch=>batch.awardId===award.id).reduce((sum,batch)=>sum+batch.winners.length,0)}))
+   return {id:project.id,name:project.name,round:round.number,signed:round.records.length,total:round.people.length,
+    enabled:!!project.screenAccess,
+    locked:batches.length>0,awards,latestAt:batches.at(-1)?.drawnAt??null}
+  })
+  return pageRows(projects,q)
  }
  if(command==='admin.audit'){
   const rows=ordered(s.audit,'at').filter(a=>matches(a,q,['id','actor','action','object','reason'],'at')&&(!b.action||a.action===b.action)&&(!b.object||a.object===b.object))

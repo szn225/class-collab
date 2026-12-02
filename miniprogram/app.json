@@ -26,6 +26,10 @@
       ]
     },
     {
+      "root": "packages/incentive",
+      "pages": ["pages/manager/index"]
+    },
+    {
       "root": "packages/checkin",
       "pages": [
         "pages/assistant/index"

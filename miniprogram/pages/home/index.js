@@ -8,6 +8,7 @@ Page({
  avatarError(){this.setData({avatarBroken:true})},
  account(){wx.navigateTo({url:'/pages/account/index'})},
  signIn(){wx.navigateTo({url:'/pages/login/index'})},
+ incentive(){wx.navigateTo({url:"/packages/incentive/pages/manager/index"})},
  checkin(){wx.navigateTo({url:"/packages/checkin/pages/assistant/index"})},
  grades(){grades.stopDemo();wx.navigateTo({url:grades.count()>0?'/packages/grades/pages/dashboard/index':'/packages/grades/pages/record/index'})},
  onShareAppMessage(){return {title:'慧共创',path:'/pages/home/index'}}

@@ -7,7 +7,7 @@ function networkFailure(error) {
 }
 const requestId = () => 'r_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 14)
 // Share only simultaneous reads, never settled results or mutations/quotes.
-const reads=new Set(['account.summary','account.articles','public.article','me','activities.list','activity.get','materials.list','members.list','article.get','articles.list','points.list','grades.students.list','grades.workspace.get','checkin.list','checkin.get','checkin.report'])
+const reads=new Set(['account.summary','account.articles','public.article','me','activities.list','activity.get','materials.list','members.list','article.get','articles.list','points.list','grades.students.list','grades.workspace.get','checkin.list','checkin.get','checkin.report','checkin.lottery.get','checkin.lottery.link','incentive.list','incentive.get','incentive.checkins','incentive.records','incentive.screen.link'])
 const inflight=new Map(),snapshots=new Map()
 const snapshotReads=new Set(['activities.list','activity.get','materials.list','article.get','account.articles'])
 const stableImages=new Map()

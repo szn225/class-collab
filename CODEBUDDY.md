@@ -1,6 +1,6 @@
-# CODEBUDDY.md This file provides guidance to CodeBuddy when working with code in this repository.
+# CODEBUDDY.md
 
-> 文档整理提示（2026-11-11）：本文含旧版架构、命令与部署经验。当前工程入口、接口地址配置和版本状态以 [项目 README](README.md)、[文档索引](docs/README.md) 和 [版本状态](docs/STATUS.md) 为准；旧版步骤应先核对适用范围。
+> 当前工作入口（2026-11-25）：先读 [项目结构](docs/PROJECT_STRUCTURE.md)、[版本状态](docs/STATUS.md) 和 [项目 README](README.md)。以下正文保留早期 v1 架构与踩坑记录，只用于历史参考，不代表当前接口、页面注册或发布状态。
 
 ## 项目概述
 

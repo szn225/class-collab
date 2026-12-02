@@ -12,6 +12,7 @@ icons={
 'paper':'<rect x="6" y="3.5" width="13.5" height="17" rx="2"/><path d="M3.5 7v11.5a2 2 0 0 0 2 2M9.5 8h6.5m-6.5 4h6.5m-6.5 4h4"/>',
 'chart-line':'<path d="M4 4v16h16M7 15l4-5 4 2 4-6"/><circle cx="11" cy="10" r=".6"/>',
 'chart-bar':'<path d="M4 4v16h16M8 16v-5m4 5V7m4 9V9"/>',
+'star':'<path d="m12 3 2.75 5.6 6.2.9-4.48 4.36 1.06 6.14L12 17.1 6.47 20l1.06-6.14L3.05 9.5l6.2-.9Z"/>',
 'add':'<path d="M12 5v14M5 12h14"/>','minus':'<path d="M5 12h14"/>',
 'edit':'<path d="m14.5 5.5 4 4M4 20l4.5-1 12-12a1.8 1.8 0 0 0 0-2.5l-1-1a1.8 1.8 0 0 0-2.5 0L5 15.5Z"/>',
 'task':'<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 11h6m-6 4h6"/>',

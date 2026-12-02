@@ -6,12 +6,16 @@
   <button wx:if="{{!user}}" class="signin-link" bindtap="signIn">登录<ui-icon name="chevron-right" size="18px" tone="accent"/></button>
   <button wx:else class="account-settings" bindtap="account" aria-label="账号设置"><ui-icon name="settings" size="22px"/></button>
  </view>
- <button class="entry-card grades" bindtap="grades" aria-label="进入成绩追踪助手">
-  <image class="entry-art" src="/assets/redesign/grades-line.png" mode="aspectFit" aria-hidden="true"/>
-  <view class="tool-copy"><view class="entry-title">成绩追踪助手</view><view class="entry-note">记录成绩，看见进步</view><view class="entry-action"><text>记录与查看</text><ui-icon name="chevron-right" size="18px" tone="default"/></view></view>
- </button>
  <button class="entry-card checkin" bindtap="checkin" aria-label="进入签到统计助手">
   <image class="entry-art" src="/assets/redesign/checkin-line.png" mode="aspectFit" aria-hidden="true"/>
-  <view class="tool-copy"><view class="entry-title">签到统计助手</view><view class="entry-note">现场签字，轻松统计</view><view class="entry-action"><text>创建与管理</text><ui-icon name="chevron-right" size="18px" tone="default"/></view></view>
+  <view class="tool-copy"><view class="entry-title">签到统计助手</view><view class="entry-note">现场签到　轻松统计</view><view class="entry-action"><text>签到与管理</text><ui-icon name="chevron-right" size="18px" tone="default"/></view></view>
+ </button>
+ <button class="entry-card incentive-entry" bindtap="incentive" aria-label="进入积分激励小管家">
+  <image class="entry-art" src="/assets/redesign/incentive-line.png" mode="aspectFit" aria-hidden="true"/>
+  <view class="tool-copy"><view class="entry-title">积分激励小管家</view><view class="entry-note">管理积分　激励参与</view><view class="entry-action"><text>记分与统计</text><ui-icon name="chevron-right" size="18px" tone="default"/></view></view>
+ </button>
+ <button class="entry-card grades" bindtap="grades" aria-label="进入成绩追踪助手">
+  <image class="entry-art" src="/assets/redesign/grades-line.png" mode="aspectFit" aria-hidden="true"/>
+  <view class="tool-copy"><view class="entry-title">成绩追踪助手</view><view class="entry-note">记录成绩　看见进步</view><view class="entry-action"><text>记录与查看</text><ui-icon name="chevron-right" size="18px" tone="default"/></view></view>
  </button>
 </view>

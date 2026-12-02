@@ -1,6 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const ts=require('../backend/node_modules/typescript');require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,f);
 const {execute}=require('../backend/src/lib/v2/domain.ts'),{initialState,hash}=require('../backend/src/lib/v2/model.ts');
+process.env.AUTH_SECRET='checkin-mini-fixture-only-'.repeat(3)
 function setup(transport){let definition,n=0,loss='',lastReportRound;const s=initialState(),now=Date.now(),context={now,sessionHash:hash('owner')};execute(s,'auth.login',{}, {now,identity:'owner',sessionToken:'owner',source:'owner'});execute(s,'profile.update',{name:'陈老师',requestId:'profile_mini_test'},context);const app={globalData:{sessionToken:'owner'}};const requests=[];let calls=0;const call=async(command,body={},operation)=>{if(transport)return transport(command,body,operation);calls++;requests.push({command,body,operation});if(command==='checkin.report')lastReportRound=body.round;const result=execute(s,command,{requestId:operation||'mini_test_call_'+(++n),...body},context);if(loss===command){loss='';throw Object.assign(new Error('连接中断，结果未确认'),{uncertain:true})}return structuredClone(result)};const ctx=new Proxy({draw:(_,cb)=>cb?.()},{get:(target,key)=>target[key]||(()=>{})});const wx={showModal:o=>o.success({confirm:true}),pageScrollTo(){},showToast(){},navigateTo(o){app.navigation=o.url},createCanvasContext:()=>ctx};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../miniprogram/packages/checkin/pages/assistant/index.js'),'utf8'),{Page:p=>definition=p,require:name=>name.includes('signature')?require('../miniprogram/packages/checkin/utils/signature'):name.includes('/pdf')?require('../miniprogram/packages/checkin/utils/pdf'):({call,requestId:()=>('mini_operation_'+(++n))}),wx,getApp:()=>app,setTimeout:()=>1,clearTimeout(){}});const p={...definition,data:structuredClone(definition.data),alive:true,visible:true,epoch:0,history:[],session:'owner',strokes:[],canvasSize:{width:300,height:500}};p.setData=function(patch,cb){for(const [key,value]of Object.entries(patch)){const fields=key.split('.');if(fields.length===2)this.data[fields[0]][fields[1]]=value;else this.data[key]=value}cb?.()};p.data.loggedIn=true;p.data.form={type:'multi',name:'正式签到',description:'',names:'张晓\n李悦',pointsEnabled:true,points:'3'};p.data.draftNames=['张晓','李悦'];p.createCheckin=()=>p.run(()=>p.performCreate());return {p,s,app,wx,requests,setLoss:c=>loss=c,round:()=>lastReportRound,calls:()=>calls}}
 test('creation response loss retries one operation with one fee and keeps form',async()=>{const {p,s,requests,setLoss}=setup();setLoss('checkin.create');await p.createCheckin();assert.ok(p.data.error);assert.equal(p.data.form.name,'正式签到');assert.equal(s.checkins.length,1);await p.createCheckin();assert.equal(p.data.screen,'created');assert.equal(s.checkins.length,1);assert.equal(s.users[0].balance,10);const creates=requests.filter(r=>r.command==='checkin.create');assert.equal(creates[0].operation,creates[1].operation)});
 test('real signature persists before success; uncertain retry reuses ink/id and awards once',async()=>{const {p,s,setLoss,requests}=setup();await p.createCheckin();p.data.screen='signature';p.data.selectedPerson=p.data.current.people[0];p.data.hasInk=true;p.strokes=[[[.1,.2],[.3,.7],[.8,.1]]];setLoss('checkin.sign');await p.submitSignature();assert.equal(p.data.screen,'signature');assert.equal(p.data.hasInk,true);assert.equal(p.strokes.length,1);await p.submitSignature();assert.equal(p.data.screen,'signed');assert.equal(s.checkins[0].rounds[0].records.length,1);const signs=requests.filter(r=>r.command==='checkin.sign');assert.equal(signs[0].operation,signs[1].operation);assert.equal(p.data.current.signed,1)});
@@ -43,6 +44,27 @@ test('personnel roster keeps the current round order and each new round snapshot
  execute(s,'checkin.people.remove',{requestId:'roster_remove_case',checkinId:id,revision:s.checkins[0].revision,personId:second.people[1].id},context);
  assert.deepEqual(first.people.map(person=>person.name),['甲老师','乙老师','丙老师']);
  p.data.screen='people';p.setCurrent(execute(s,'checkin.get',{checkinId:id},context));assert.deepEqual(Array.from(p.data.visiblePeople,person=>person.name),['甲老师','丙老师']);
+});
+
+test('roster edit saves a name and removes only after confirmation',async()=>{
+ const {p,wx}=setup();
+ await p.createCheckin();
+ await p.go({currentTarget:{dataset:{screen:'people'}}});
+ const first=p.data.current.people[0];
+ p.editPerson({currentTarget:{dataset:{id:first.id}}});
+ assert.equal(p.data.personEditor.name,first.name);
+ p.editPersonName({detail:{value:'张老师'}});
+ await p.savePerson();
+ assert.equal(p.data.personEditor,null);
+ assert.equal(p.data.current.people[0].name,'张老师');
+ p.editPerson({currentTarget:{dataset:{id:first.id}}});
+ wx.showModal=o=>o.success({confirm:false});
+ await p.removePerson();
+ assert.equal(p.data.current.total,2);
+ wx.showModal=o=>o.success({confirm:true});
+ await p.removePerson();
+ assert.equal(p.data.current.total,1);
+ assert.equal(p.data.personEditor,null);
 });
 
 test('onsite search starts collapsed and closing restores all people without changing attendance counts',async()=>{
@@ -140,4 +162,58 @@ test('a late report cannot replace the round selected by a newer request',async(
 test('statistics never sends stored signature coordinates to the native view',async()=>{
  const people=Array.from({length:40},(_,i)=>({id:String(i),name:'参与者'+i,initial:'参',signed:true,signedAt:Date.now(),points:2,signatureRatio:.6,strokes:[Array.from({length:2000},()=>[.1234,.5678])]}));
  const {p}=setup(async()=>({name:'统计容量',round:1,people,total:40,signed:40,totalPoints:80,totals:[]}));p.data.current={id:'large',round:1,rounds:[{number:1}]};await p.loadReport();assert.equal(p.data.reportPeople.length,40);assert.ok(p.data.reportPeople.every(person=>!('strokes' in person)));assert.ok(Buffer.byteLength(JSON.stringify(p.data))<50000);
+});
+
+test('lottery settings save through the check-in page and retain the operation across a lost response',async()=>{
+ const {p,s,requests,setLoss,wx}=setup();
+ await p.createCheckin();
+ p.data.screen='manage';
+ let prompts=0;
+ wx.showModal=options=>{prompts++;assert.match(options.content,/3 点/);options.success({confirm:false});};
+ await p.openLottery();
+ assert.equal(p.data.screen,'lottery');
+ assert.equal(prompts,0);
+ assert.equal(p.data.lottery.enabled,false);
+ assert.equal(p.data.lottery.displayTotal,2);
+ p.openLotterySettings();
+ assert.equal(p.data.screen,'lottery');
+ await p.enableLottery();
+ assert.equal(prompts,1);
+ assert.equal(p.data.screen,'lottery');
+ assert.equal(s.users[0].balance,10);
+ assert.ok(!s.checkins[0].screenAccess);
+ s.users[0].balance=2;
+ wx.showModal=options=>{assert.equal(options.showCancel,false);assert.match(options.content,/还差 1 点/);};
+ await p.enableLottery();
+ assert.equal(p.data.screen,'lottery');
+ assert.ok(!s.checkins[0].screenAccess);
+ s.users[0].balance=10;
+ wx.showModal=options=>{prompts++;options.success({confirm:true});};
+ setLoss('checkin.lottery.enable');
+ await p.enableLottery();
+ assert.equal(p.data.screen,'lottery');
+ assert.equal(s.users[0].balance,7);
+ await p.enableLottery();
+ assert.equal(prompts,2);
+ assert.equal(s.users[0].balance,7);
+ assert.equal(p.data.screen,'lottery');
+ assert.equal(p.data.lottery.enabled,true);
+ p.backNow();
+ await p.openLottery();
+ assert.equal(prompts,2);
+ assert.equal(s.users[0].balance,7);
+ p.openLotterySettings();
+ p.lotteryAdd();
+ p.lotteryField({currentTarget:{dataset:{index:0,field:'name'}},detail:{value:'一等奖'}});
+ setLoss('checkin.lottery.save');
+ await p.saveLottery();
+ assert.equal(p.data.screen,'lotterySettings');
+ assert.equal(s.checkins[0].lottery.awards.length,1);
+ await p.saveLottery();
+ assert.equal(p.data.screen,'lottery');
+ assert.equal(p.data.lottery.totalPrizes,1);
+ assert.equal(p.data.lottery.awards[0].name,'一等奖');
+ const saves=requests.filter(r=>r.command==='checkin.lottery.save');
+ assert.equal(saves.length,2);
+ assert.equal(saves[0].operation,saves[1].operation);
 });

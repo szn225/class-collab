@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>慧共创 · 小程序抽奖设计稿</title>
+<style>
+  :root {
+    --bg:#FBF9F5; --surface:#fff; --ink:#263B37; --muted:#65736B; --line:#DDE3DA;
+    --rule:#EAEDE6; --green:#245D50; --soft:#F0F4E9; --green-line:#CCD8C1;
+    --warn:#855C35; --warn-bg:#F8F1E6;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:var(--ink);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#eeeee7; }
+  main { max-width:1304px; padding:30px 26px 36px; margin:auto; }
+  .sheet-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:22px; }
+  .sheet-head h1 { font-size:24px; margin:0; font-weight:600; }
+  .sheet-head span { color:var(--muted); font-size:14px; }
+  .screens { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:23px; }
+  .phone {
+    min-width:0; background:var(--bg); border:1px solid #d9ded4; border-radius:23px; overflow:hidden;
+    display:flex; flex-direction:column; min-height:760px;
+  }
+  .top {
+    display:grid; align-items:center; grid-template-columns:78px 1fr 78px; min-height:58px;
+    gap:4px; padding:6px 13px; border-bottom:1px solid var(--rule);
+  }
+  .top h2 { margin:0; font-size:18px; font-weight:600; text-align:center; white-space:nowrap; }
+  .nav-actions { display:flex; gap:15px; align-items:center; }
+  .nav-actions a { display:grid; place-items:center; min-width:24px; min-height:40px; }
+  .icon { width:20px; height:20px; vertical-align:middle; flex:none; }
+  .wechat {
+    display:flex; justify-content:space-around; align-items:center; height:31px; border:1px solid var(--line);
+    border-radius:99px; background:#ffffffb0; color:#192b26; font-size:19px;
+  }
+  .wechat i { width:13px; height:13px; border:2px solid currentColor; border-radius:50%; display:grid; place-items:center; }
+  .wechat i::before { content:""; width:4px; height:4px; border-radius:50%; background:currentColor; }
+  .content { padding:20px 19px 18px; flex:1; }
+  h3, h4, p { margin:0; }
+  h3 { font-size:22px; line-height:1.35; font-weight:650; }
+  h4 { font-size:17px; line-height:1.4; font-weight:600; }
+  .muted, .small { color:var(--muted); font-size:14px; line-height:1.55; }
+  .small { font-size:13px; }
+  .activity { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .activity + p { margin-top:5px; }
+  .badge { display:inline-flex; align-items:center; background:var(--soft); border:1px solid var(--green-line); border-radius:6px; color:var(--green); padding:3px 8px; font-size:13px; white-space:nowrap; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:15px; }
+  .stack { margin-top:16px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; }
+  .stats div + div { border-left:1px solid var(--rule); }
+  .stats strong { display:block; margin-bottom:1px; font-size:29px; font-weight:650; }
+  .meter { background:var(--rule); height:5px; margin:14px 0 9px; border-radius:10px; overflow:hidden; }
+  .meter span { display:block; width:75%; height:100%; background:var(--green); border-radius:10px; }
+  button, input, select { color:inherit; font:inherit; }
+  button, a { -webkit-tap-highlight-color:transparent; }
+  a { color:var(--green); text-decoration:none; }
+  .button {
+    display:flex; align-items:center; justify-content:center; gap:8px; min-height:43px;
+    width:100%; background:var(--surface); color:var(--green); border:1px solid var(--line);
+    border-radius:10px; font-size:15px; font-weight:550; padding:7px 12px; cursor:pointer;
+  }
+  .primary { background:var(--green); color:#fff; border-color:var(--green); }
+  .menu { padding:0 14px; }
+  .menu-row {
+    display:flex; align-items:center; gap:10px; min-height:48px; width:100%;
+    font-size:15px; font-weight:550; color:var(--ink); border-bottom:1px solid var(--rule);
+  }
+  .menu-row:last-child { border-bottom:0; }
+  .menu-row .grow { flex:1; }
+  .menu-row.accent { color:var(--green); }
+  .menu-row .arrow { width:15px; height:15px; }
+  .label-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .link { font-size:14px; font-weight:550; }
+  .entry-set { padding:0 13px; }
+  .prize {
+    display:grid; grid-template-columns:24px minmax(0,1fr) 79px 27px;
+    gap:7px; align-items:center; min-height:57px; border-bottom:1px solid var(--rule);
+  }
+  .prize:last-child { border-bottom:0; }
+  .order { display:grid; place-items:center; width:22px; height:22px; border-radius:6px; background:var(--soft); color:var(--green); font-size:13px; }
+  .field {
+    display:block; width:100%; border:1px solid var(--line); border-radius:8px;
+    background:var(--surface); min-height:37px; padding:6px 9px; font-size:15px;
+  }
+  .count-field { display:grid; grid-template-columns:1fr 16px; align-items:center; gap:4px; }
+  .count-field input { text-align:center; padding-inline:3px; }
+  .icon-button { background:none; border:0; padding:0; color:var(--muted); font-size:20px; cursor:default; }
+  .hint { color:var(--warn); background:var(--warn-bg); border:1px solid #E8DBC6; border-radius:10px; padding:10px 12px; font-size:14px; line-height:1.5; }
+  .choice { display:flex; align-items:center; gap:8px; color:var(--green); font-size:14px; margin-top:9px; }
+  .fixed { margin-top:auto; padding:12px 19px 17px; border-top:1px solid var(--rule); background:var(--bg); }
+  .fixed p { text-align:center; margin-bottom:9px; }
+  .pair-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+  .record { padding:11px 0; border-bottom:1px solid var(--rule); }
+  .record:last-child { border-bottom:0; padding-bottom:0; }
+  .record:first-child { padding-top:0; }
+  .record p { font-size:14px; line-height:1.6; margin-top:4px; }
+  details { margin-top:11px; }
+  summary { color:var(--green); font-size:14px; cursor:pointer; }
+  .pair-code { display:grid; grid-template-columns:1fr 88px; align-items:center; gap:8px; margin-top:8px; }
+  @media (max-width:1050px) {
+    .screens { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .phone { min-height:730px; }
+  }
+  @media (max-width:700px) {
+    main { padding:20px 12px; max-width:450px; }
+    .sheet-head { display:block; }
+    .sheet-head span { display:block; margin-top:5px; }
+    .screens { grid-template-columns:minmax(0,1fr); gap:16px; }
+    .phone { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="sheet-head"><h1>慧共创 · 小程序抽奖设计稿</h1><span>教师共创工作坊 · 示例数据</span></div>
+  <div class="screens">
+    <section class="phone" id="manage" aria-labelledby="manage-title">
+      <div class="top">
+        <div class="nav-actions"><a href="#manage" aria-label="返回"><img alt="" class="icon" src="../../miniprogram/assets/ui/icons/back-accent.svg"></a><a href="#manage" aria-label="首页"><img alt="" class="icon" src="../../miniprogram/assets/ui/icons/home-accent.svg"></a></div>
+        <h2 id="manage-title">签到项管理</h2>
+        <span class="wechat" aria-hidden="true"><span>•••</span><i></i></span>
+      </div>
+      <div class="content">
+        <div class="activity"><h3>教师共创工作坊</h3><span class="badge">进行中</span></div>
+        <p class="muted">多次签到 · 第 2 轮</p>
+        <div class="card stack">
+          <div class="stats"><div><strong>9</strong><span class="muted">已签到</span></div><div><strong>3</strong><span class="muted">未签到</span></div><div><strong>75%</strong><span class="muted">签到率</span></div></div>
+          <div class="meter"><span></span></div>
+          <p class="small">当前轮次 · 第 2 轮</p>
+        </div>
+        <button class="button primary stack"><img alt="" class="icon" src="../../miniprogram/assets/ui/icons/edit-on-accent.svg">开始现场签到</button>
+        <div class="card menu stack">
+          <div class="menu-row"><img alt="" class="icon" src="../../miniprogram/assets/ui/icons/members-default.svg"><span class="grow">人员名单</span><span class="muted">12 人</span><img alt="" class="icon arrow" src="../../miniprogram/assets/ui/icons/chevron-right-default.svg"></div>
+          <a class="menu-row accent" href="#lottery"><img alt="" class="icon" src="../../miniprogram/assets/ui/icons/share-accent.svg"><span class="grow">大屏与抽奖</span><img alt="" class="icon arrow" src="../../miniprogram/assets/ui/icons/chevron-right-accent.svg"></a>
+          <div class="menu-row"><img alt="" class="icon" src="../../miniprogram/assets/ui/icons/chart-bar-default.svg"><span class="grow">记录与统计</span><img alt="" class="icon arrow" src="../../miniprogram/assets/ui/icons/chevron-right-default.svg"></div>
+          <div class="menu-row"><img alt="" class="icon" src="../../miniprogram/assets/ui/icons/lock-default.svg"><span class="grow">协同管理</span><img alt="" class="icon arrow" src="../../miniprogram/assets/ui/icons/chevron-right-default.svg"></div>
+          <div class="menu-row"><img alt="" class="icon" src="../../miniprogram/assets/ui/icons/refresh-default.svg"><span class="grow">开始下一轮</span><img alt="" class="icon arrow" src="../../miniprogram/assets/ui/icons/chevron-right-default.svg"></div>
+        </div>
+        <button class="button stack">结束本次签到</button>
+      </div>
+    </section>
+
+    <section class="phone" id="settings" aria-labelledby="settings-title">
+      <div class="top">
+        <div class="nav-actions"><a href="#lottery" aria-label="返回大屏与抽奖"><img alt="" class="icon" src="../../miniprogram/assets/ui/icons/back-accent.svg"></a></div>
+        <h2 id="settings-title">抽奖设置</h2>
+        <span class="wechat" aria-hidden="true"><span>•••</span><i></i></span>
+      </div>
+      <div class="content">
+        <h3>教师共创工作坊</h3>
+        <div class="card stack">
+          <div class="label-row"><h4><label for="round">参与轮次</label></h4><span class="badge">9 人已签到</span></div>
+          <select class="field stack" id="round"><option>第 2 轮 · 当前轮次</option><option>第 1 轮</option></select>
+          <p class="choice"><img alt="" class="icon" src="../../miniprogram/assets/ui/icons/check-circle-accent.svg">同一场抽奖每人最多中奖一次</p>
+        </div>
+        <div class="label-row stack"><h4>奖项与开奖顺序</h4><button class="icon-button link" style="font-size:14px;color:var(--green)">＋ 添加奖项</button></div>
+        <div class="card entry-set stack">
+          <div class="prize"><span class="order">1</span><input class="field" aria-label="第一个奖项名称" value="三等奖"><label class="count-field"><input class="field" inputmode="numeric" aria-label="三等奖名额" value="5"><span class="small">人</span></label><button class="icon-button" aria-label="调整三等奖顺序或删除">⋯</button></div>
+          <div class="prize"><span class="order">2</span><input class="field" aria-label="第二个奖项名称" value="二等奖"><label class="count-field"><input class="field" inputmode="numeric" aria-label="二等奖名额" value="3"><span class="small">人</span></label><button class="icon-button" aria-label="调整二等奖顺序或删除">⋯</button></div>
+          <div class="prize"><span class="order">3</span><input class="field" aria-label="第三个奖项名称" value="一等奖"><label class="count-field"><input class="field" inputmode="numeric" aria-label="一等奖名额" value="1"><span class="small">人</span></label><button class="icon-button" aria-label="调整一等奖顺序或删除">⋯</button></div>
+        </div>
+        <p class="hint stack">首次开奖后，本场奖项和参与轮次将锁定。</p>
+      </div>
+      <div class="fixed"><p class="muted">3 个奖项 · 共 9 个中奖名额</p><button class="button primary">保存设置</button></div>
+    </section>
+
+    <section class="phone" id="lottery" aria-labelledby="lottery-title">
+      <div class="top">
+        <div class="nav-actions"><a href="#manage" aria-label="返回签到项管理"><img alt="" class="icon" src="../../miniprogram/assets/ui/icons/back-accent.svg"></a></div>
+        <h2 id="lottery-title">大屏与抽奖</h2>
+        <span class="wechat" aria-hidden="true"><span>•••</span><i></i></span>
+      </div>
+      <div class="content">
+        <h3>教师共创工作坊</h3>
+        <p class="muted" style="margin-top:5px">第 2 轮 · 已签到 9 人 · 4 人仍可抽</p>
+        <div class="card stack">
+          <div class="label-row"><h4>大屏连接</h4><span class="badge">已连接</span></div>
+          <p class="muted" style="margin-top:7px">会场大屏 · 已授权抽奖</p>
+          <div class="pair-actions"><button class="button">复制大屏链接</button><button class="button">断开连接</button></div>
+          <details>
+            <summary>连接另一台大屏</summary>
+            <div class="pair-code"><input class="field" aria-label="大屏配对码" inputmode="numeric" maxlength="6" placeholder="输入 6 位配对码"><button class="button primary">确认连接</button></div>
+          </details>
+        </div>
+        <a href="#settings" class="menu-row stack" style="min-height:43px"><img alt="" class="icon" src="../../miniprogram/assets/ui/icons/settings-default.svg"><span class="grow">抽奖设置</span><span class="small">已锁定 · 查看规则</span><img alt="" class="icon arrow" src="../../miniprogram/assets/ui/icons/chevron-right-default.svg"></a>
+        <div class="label-row stack"><h4>中奖记录</h4><span class="small">已抽出 5 / 9 位</span></div>
+        <div class="card stack">
+          <div class="record"><div class="label-row"><strong>三等奖</strong><span class="small">5 / 5 名 · 14:32</span></div><p>林知夏、周予安、陈星野、许清言、沈亦宁</p></div>
+          <div class="record"><div class="label-row"><strong>二等奖</strong><span class="small">待开奖 · 3 名</span></div></div>
+          <div class="record"><div class="label-row"><strong>一等奖</strong><span class="small">待开奖 · 1 名</span></div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

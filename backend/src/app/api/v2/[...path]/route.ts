@@ -1,3 +1,5 @@
+import { incentiveExport, incentiveScreen, INCENTIVE_READS } from '@/lib/v2/incentive'
+import { executeLotteryScreen } from '@/lib/v2/checkin-lottery'
 import { CHECKIN_READS } from '@/lib/v2/checkin'
 import { publicArticle } from '@/lib/v2/public-article'
 import { ADMIN_READ_COMMANDS } from '@/lib/v2/admin'
@@ -30,12 +32,23 @@ async function handle(request:NextRequest,{params}:{params:{path:string[]}}){
   const raw=await request.text();ensure(Buffer.byteLength(raw)<=maxBody,'请求内容过大',413)
   let b:any;try{b=JSON.parse(raw)}catch{throw new AppError('请求格式无效')};ensure(b&&typeof b==='object'&&!Array.isArray(b),'请求格式无效')
   const c={now:Date.now(),sessionHash:hash(request.headers.get('authorization')?.replace(/^Bearer /,'')||''),source:privateHash(request.headers.get('x-forwarded-for')?.split(',')[0]||'unknown'),identity:undefined as string|undefined,sessionToken:undefined as string|undefined,adminLogin:false}
+  if(['checkin.screen.state','checkin.screen.draw'].includes(command)){
+   const run=(s:Awaited<ReturnType<typeof readState>>)=>executeLotteryScreen(s,command,b,c.sessionHash,c.now)
+   return response({ok:true,data:command==='checkin.screen.state'?run(await readState()):await transaction(run)})
+  }
+  if(command==='incentive.screen.state')return response({ok:true,data:incentiveScreen(await readState(),b.secret)})
+  if(command==='incentive.export'){
+   const state=await readState(),user=authenticate(state,c),data=incentiveExport(state,b.projectId,user)
+   const {incentiveXlsx}=await import('@/lib/v2/incentive-xlsx')
+   return new NextResponse(new Uint8Array(incentiveXlsx(data.people,data.entries)),{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':"attachment; filename=points.xlsx; filename*=UTF-8''"+encodeURIComponent(data.name+'-积分记录.xlsx'),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
+  }
+  if(command==='checkin.screen.open')return response({ok:false,error:'请从小程序复制本活动的大屏链接',code:'SCREEN_LINK_REQUIRED'},410)
   if(command.startsWith('grades.')){const user=authenticate(await readState(),c);return response({ok:true,data:await measure('grades',()=>executeGrades(user.id,command,b))})}
   if(command==='public.article'){
    const article=publicArticle(await readState(),b.token);ensure(article,'文章未公开或分享已关闭',404,'SHARE_UNAVAILABLE');article.images=await Promise.all(article.images.map(async(img:any)=>({...img,url:await signedImage(img.path)})));return response({ok:true,data:article})
   }
   if(command==='checkin.export'){const state=await readState();const user=authenticate(state,c);const report=execute(state,'checkin.report',b,c);await transaction(s=>rate(s,'checkin-export:'+user.id,10,600000,c.now));const {checkinPdf}=await import('@/lib/v2/checkin-pdf');const pdf=await checkinPdf(report);return new NextResponse(new Uint8Array(pdf),{headers:{'Content-Type':'application/pdf','Content-Disposition':"attachment; filename=checkin.pdf; filename*=UTF-8''"+encodeURIComponent(report.name+'-'+(report.round==='all'?'总计':'第'+report.round+'轮')+'.pdf'),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})}
-  if(command==='checkin.join'){authenticate(await readState(),c);await transaction(s=>{rate(s,'checkin-join-user:'+authenticate(s,c).id,12,600000,c.now);rate(s,'checkin-join-source:'+c.source,30,600000,c.now)})}
+  if(['checkin.join','incentive.join'].includes(command)){authenticate(await readState(),c);await transaction(s=>{rate(s,'checkin-join-user:'+authenticate(s,c).id,12,600000,c.now);rate(s,'checkin-join-source:'+c.source,30,600000,c.now)})}
   if(command==='auth.login'){
    await transaction(s=>rate(s,'wechat-exchange:'+c.source,30,3600000,c.now))
    c.identity=await wechatIdentity(b.code);c.sessionToken=token()
@@ -67,7 +80,7 @@ async function handle(request:NextRequest,{params}:{params:{path:string[]}}){
   if(command==='profile.avatar.complete'){
    const s=await readState(),u=authenticate(s,c),f=s.uploads.find(x=>x.id===b.uploadId&&x.purpose==='avatar'&&x.userId===u.id&&!x.deleted&&x.expires>c.now);ensure(f,'头像凭证已失效，请重新选择',409,'AVATAR_EXPIRED');await verifyUpload(f.path,f.size,f.mime)
   }
-  const reads=new Set(['account.summary','account.articles','me','activities.list','activity.get','members.list','materials.list','articles.list','article.get','tasks.get','points.list','service.capabilities',...ADMIN_READ_COMMANDS,...CHECKIN_READS]);
+  const reads=new Set(['account.summary','account.articles','me','activities.list','activity.get','members.list','materials.list','articles.list','article.get','tasks.get','points.list','service.capabilities',...ADMIN_READ_COMMANDS,...CHECKIN_READS,...INCENTIVE_READS]);
   const data=reads.has(command)?execute(await readState(),command,b,c):await transaction(s=>execute(s,command,b,c))
   if(command==='upload.prepare'||command==='profile.avatar.prepare')return response({ok:true,data:{...data,url:await uploadUrl(data.path)}})
   const profile=['auth.login','auth.h5Login','account.summary'].includes(command)?data.user:['me','profile.update'].includes(command)?data:command==='points.list'?data.user:null

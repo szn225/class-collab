@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#030914">
+<title>慧共创 · 签到大屏</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #e8f1fa;
+    --muted: #a8bdcf;
+    --blue: #93daf4;
+    --gold: #ffe0a2;
+    --inset: clamp(23px, 4vw, 68px);
+    --line: #98c6e137;
+    --sans: "PingFang SC", "Microsoft YaHei", sans-serif;
+    --serif: "Songti SC", "Noto Serif CJK SC", "SimSun", serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #030914; color: var(--ink); font-family: var(--sans); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+  [hidden] { display: none !important; }
+  .screen { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; isolation: isolate; }
+  canvas, .shade { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  canvas { z-index: -2; }
+  .shade {
+    z-index: -1;
+    background: linear-gradient(90deg, #030914c4, #03091440 42%, transparent 68%),
+      linear-gradient(0deg, #030914aa, transparent 22%);
+  }
+  .frame {
+    min-height: inherit; display: flex; flex-direction: column;
+    padding: var(--inset); gap: 22px;
+  }
+  header, footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  footer { margin-top: auto; }
+  .brand, .mode, .tools button, .count {
+    font-size: 12px; font-weight: 500; letter-spacing: .11em;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand::before {
+    content: ""; width: 12px; height: 12px; transform: rotate(45deg);
+    border: 1px solid #9fe3fb; box-shadow: 0 0 15px #76c9f465, inset 0 0 8px #76c9f448;
+  }
+  .mode { color: var(--blue); }
+  .mode { border: 1px solid var(--line); padding: 7px 12px; border-radius: 99px; white-space: nowrap; }
+  .hero { position: relative; width: min(50%, 780px); }
+  h1 {
+    margin: 0; font: 600 clamp(29px, 3.1vw, 52px)/1.14 var(--serif);
+    letter-spacing: .035em; text-shadow: 0 0 42px #b6dbff24; overflow-wrap: anywhere; text-wrap: balance;
+  }
+  h1.long { font-size: clamp(24px, 2.6vw, 43px); }
+  .opening .hero { animation: reveal-title 2.2s both; }
+  @keyframes reveal-title {
+    0%, 22% { opacity: 0; transform: translateY(13px); }
+    82%, 100% { opacity: 1; transform: translateY(0); }
+  }
+  .arrival {
+    position: absolute; left: var(--x, 69%); top: var(--y, 49%);
+    width: min(360px, 85vw); transform: translate(-50%, -100%); padding: 0 12px 30px;
+    text-align: center; pointer-events: none; opacity: 0; z-index: 1;
+    text-shadow: 0 2px 12px #000, 0 0 24px #289ced;
+  }
+  .arrival strong { display: block; font: 600 clamp(32px, 4vw, 60px)/1.15 var(--serif); letter-spacing: .10em; }
+  .arrival span { display: block; margin-top: 9px; font-size: 12px; letter-spacing: .22em; color: #c9f0ff; }
+  .arrival::after {
+    content: ""; position: absolute; bottom: 5px; left: 50%; height: 14px; width: 1px;
+    background: linear-gradient(#d1f3ff99, #d1f3ff00);
+  }
+  .arrival.visible { animation: arrive 2.65s both; }
+  .arrival.finale { animation: finale-title .7s ease-out both; }
+  @keyframes finale-title {
+    from { opacity: 0; transform: translate(-50%, calc(-100% + 8px)); }
+    to { opacity: 1; transform: translate(-50%, -100%); }
+  }
+  @keyframes arrive {
+    0% { opacity: 0; transform: translate(-50%, calc(-100% + 10px)); }
+    18%, 65% { opacity: 1; transform: translate(-50%, -100%); }
+    100% { opacity: 0; transform: translate(-50%, calc(-100% - 12px)); }
+  }
+  .tools { display: flex; flex-wrap: wrap; gap: 7px; }
+  .tools button, .count {
+    background: #0b1828cc; border: 1px solid var(--line); border-radius: 5px; padding: 9px 13px;
+  }
+  .tools button:hover:not(:disabled), .count:hover { background: #172e45; }
+  .tools .primary { background: #b9e8f9; color: #082233; border-color: #b9e8f9; }
+  .tools .primary:hover:not(:disabled) { background: #e5f7ff; }
+  .count { color: var(--muted); white-space: nowrap; }
+  .count strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .cinema .mode, .cinema footer { visibility: hidden; }
+  .tools .draw-button, .draw-panel .gold {
+    color: #241a0b; border-color: var(--gold); background: var(--gold);
+  }
+  .tools .draw-button:hover, .draw-panel .gold:hover:not(:disabled) { background: #fff0c8; }
+  .drawing .arrival, .drawing footer .tools { visibility: hidden; }
+  .draw-panel {
+    position: absolute; z-index: 2; left: var(--inset); bottom: var(--inset);
+    width: min(386px, calc(100% - var(--inset) * 2)); padding: 16px 18px;
+    border: 1px solid #e2bd7946; border-radius: 10px;
+    background: #091422f2; box-shadow: 0 14px 30px #02071180;
+  }
+  .draw-panel label, .draw-panel select, .draw-panel button { font-size: 13px; }
+  .draw-panel select, .draw-panel button {
+    color: var(--ink); background: #102034; border: 1px solid var(--line);
+    border-radius: 5px; padding: 8px 10px; font-family: inherit;
+  }
+  .draw-panel select { width: 100%; margin-top: 7px; }
+  .draw-panel button { color: var(--ink); }
+  .draw-panel p { margin: 10px 0 13px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .draw-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+  .cinema .draw-panel { visibility: hidden; }
+  .draw-stage {
+    position: absolute; z-index: 1; left: var(--inset); top: 42%; width: min(43%, 540px);
+    transform: translateY(-24%); pointer-events: none;
+  }
+  .draw-stage h2 {
+    margin: 0 0 12px; color: var(--gold); letter-spacing: .10em;
+    font: 600 clamp(32px, 3.35vw, 56px)/1.15 var(--serif);
+  }
+  .draw-stage p { margin: 12px 0 0; font-size: 13px; letter-spacing: .20em; color: #b7b3a5; }
+  .congrats {
+    position: absolute; z-index: 1; top: 25%; left: 70.5%; margin: 0;
+    color: var(--gold); font: 600 clamp(30px, 3.6vw, 56px)/1.18 var(--serif);
+    letter-spacing: .19em; white-space: nowrap; pointer-events: none;
+    filter: drop-shadow(0 0 12px #e6a64f87);
+    animation: congrats 2.05s both;
+  }
+  @keyframes congrats {
+    0% { opacity: 0; transform: translate(-50%, -30%) scale(.94); }
+    20%, 68% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; visibility: hidden; transform: translate(-50%, -62%) scale(1.025); }
+  }
+  .congrats span {
+    background: linear-gradient(105deg, #d6a260 24%, #ffe4af 45%, #fffcef 50%, #ffe4af 55%, #d6a260 76%);
+    background-size: 250% 100%; background-clip: text; color: transparent;
+    animation: gild-text 1s ease-out both;
+  }
+  @keyframes gild-text {
+    from { background-position: 100% 0; }
+    to { background-position: 0 0; }
+  }
+  .draw-stage strong {
+    display: block; color: #fff0cd; font: 600 clamp(32px, 5.2vw, 84px)/1.1 var(--serif);
+    text-shadow: 0 0 30px #e5a34180; overflow-wrap: anywhere;
+  }
+  .draw-stage ul {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
+    padding: 0; margin: 4px 0 0; gap: 8px 14px; list-style: none;
+  }
+  .draw-stage li {
+    padding: 5px 0 7px; border-bottom: 1px solid #ffdfa44a; color: #fff0cd;
+    font: 600 clamp(24px, 2.25vw, 40px)/1.15 var(--serif);
+    text-shadow: 0 0 20px #e5a34155;
+  }
+  .draw-stage.reveal strong { animation: reveal-title .5s both; }
+  dialog {
+    width: min(410px, calc(100vw - 36px)); max-height: 70vh; border: 1px solid var(--line);
+    background: #0b1725; color: var(--ink); padding: 22px; border-radius: 10px;
+  }
+  dialog::backdrop { background: #020712b5; }
+  .name-form { display: grid; gap: 16px; }
+  .name-form label { font-size: 14px; }
+  .name-form input {
+    width: 100%; padding: 9px 10px; background: #030914; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 4px; font: inherit;
+  }
+  .name-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  dialog h2 { font-size: 18px; margin: 0; }
+  dialog button { background: none; border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; }
+  dialog ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 0; list-style: none; }
+  #empty { color: var(--muted); margin-bottom: 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  @media (max-width: 650px) {
+    .hero { width: 100%; }
+    .shade { background: linear-gradient(#03091482, transparent 50%, #030914a8); }
+    footer { align-items: flex-end; gap: 9px; }
+    .tools button, .count { padding: 8px 9px; letter-spacing: 0; }
+    .draw-stage { top: 39%; width: calc(100% - var(--inset) * 2); }
+    .congrats { top: 29.5%; left: 57%; }
+    .drawing footer .count { visibility: hidden; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .opening .hero { animation: none; }
+    .draw-stage.reveal strong { animation: none; }
+    .congrats { transform: translate(-50%, -50%); animation-name: fade; animation-duration: 2.05s; }
+    .congrats span { animation: none; color: var(--gold); }
+    .arrival.visible { animation-name: fade; }
+    .arrival.finale { animation: none; opacity: 1; }
+    @keyframes fade { 0%, 100% { opacity: 0; } 12%, 80% { opacity: 1; } }
+  }
+</style>
+</head>
+<body>
+<main class="screen" id="screen">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="shade"></div>
+  <div class="frame">
+    <header>
+      <span class="brand">慧共创 · 签到统计助手</span>
+      <span class="mode">模拟演示</span>
+    </header>
+    <section class="hero">
+      <h1 id="activity-title">活动签到</h1>
+    </section>
+    <footer>
+      <div class="tools">
+        <button class="primary" id="simulate">模拟签到</button>
+        <button id="auto" aria-pressed="false">自动演示</button>
+        <button class="draw-button" id="open-draw">抽奖</button>
+        <button id="replay-opening">播放开场</button>
+        <button id="edit-title">活动名称</button>
+        <button id="reset">重置</button>
+        <button id="fullscreen">全屏</button>
+      </div>
+      <button class="count" id="roster" aria-label="查看已签到名单">已签到 <strong id="count">0</strong> / 12</button>
+    </footer>
+  </div>
+  <div class="arrival" id="arrival" aria-hidden="true"><strong></strong><span></span></div>
+  <section class="draw-stage" id="draw-stage" aria-labelledby="draw-stage-award" hidden>
+    <h2 id="draw-stage-award"></h2>
+    <strong id="draw-stage-name" hidden></strong>
+    <ul id="draw-winners" aria-label="本轮中奖名单" hidden></ul>
+    <p id="draw-stage-status">即将揭晓</p>
+  </section>
+  <p class="congrats" id="draw-congrats" hidden><span>恭喜中奖</span></p>
+  <section class="draw-panel" id="draw-panel" aria-label="抽奖操作" hidden>
+    <label for="draw-award">抽奖奖项</label>
+    <select id="draw-award"></select>
+    <p id="draw-summary"></p>
+    <div class="draw-actions">
+      <button class="gold" id="draw-one">抽 1 位</button>
+      <button id="draw-all">抽完本奖项</button>
+      <button id="draw-continue" hidden>继续抽奖</button>
+      <button id="draw-close">返回签到</button>
+    </div>
+  </section>
+  <p class="sr-only" id="announcement" role="status"></p>
+<dialog id="people">
+  <header><h2>已签到名单</h2><form method="dialog"><button>关闭</button></form></header>
+  <p id="empty">暂时还没有人签到</p>
+  <ul id="names" hidden></ul>
+</dialog>
+<dialog id="activity-settings" aria-labelledby="activity-settings-heading">
+  <form class="name-form" id="activity-form">
+    <h2 id="activity-settings-heading">活动名称</h2>
+    <label for="activity-name">请输入签到项名称</label>
+    <input id="activity-name" name="name" required autofocus>
+    <div class="name-actions">
+      <button type="button" id="cancel-title">取消</button>
+      <button type="submit">保存</button>
+    </div>
+  </form>
+</dialog>
+</main>
+<script>
+(() => {
+  const byId = id => document.getElementById(id);
+  const canvas = byId('sky');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const screen = byId('screen');
+  const arrival = byId('arrival');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const participants = ['林知夏', '周予安', '陈星野', '许清言', '沈亦宁', '苏以墨',
+    '江望舒', '陆明溪', '宋书遥', '叶闻舟', '顾南星', '程向晚'];
+  const palette = ['143,210,255', '86,187,247', '210,239,255', '250,221,175'];
+  const tau = Math.PI * 2;
+  const rand = (a, b) => a + (b - a) * Math.random();
+  const bell = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2);
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const smooth = v => v * v * (3 - 2 * v);
+  const wrap = v => (v % 1 + 1) % 1;
+  const rotation = -.32;
+  const cosTilt = Math.cos(rotation);
+  const sinTilt = Math.sin(rotation);
+  const openingDuration = 2.55;
+  const finaleReveal = 2.15;
+  const finaleEffectDuration = 2.65;
+  const labelFont = '13px "PingFang SC", "Microsoft YaHei", sans-serif';
+  let width, height, dpr, centerX, centerY, scale, compact, orbitScale;
+  let active, finale, opening, auto = false, t = 0, motion = 0, previous;
+  const signed = [];
+  const pending = [];
+  const constellation = [];
+  const awards = [
+    { name: '三等奖', limit: 5, winners: [] },
+    { name: '二等奖', limit: 3, winners: [] },
+    { name: '一等奖', limit: 1, winners: [] }
+  ];
+  const winnerAwards = new Map();
+  const drawPanel = byId('draw-panel');
+  const drawStage = byId('draw-stage');
+  const awardSelect = byId('draw-award');
+  let draw = null;
+  let awardIndex = 0;
+  let titleBounds;
+  const position = [0, 0];
+
+  function light(size, color, bloom) {
+    const image = document.createElement('canvas');
+    image.width = image.height = size;
+    const ink = image.getContext('2d');
+    const c = size / 2;
+    const halo = ink.createRadialGradient(c, c, 0, c, c, c);
+    halo.addColorStop(0, 'rgba(' + color + ',1)');
+    halo.addColorStop(.11, 'rgba(' + color + ',' + (bloom ? '.8' : '.62') + ')');
+    halo.addColorStop(.33, 'rgba(' + color + ',' + (bloom ? '.29' : '.10') + ')');
+    halo.addColorStop(1, 'rgba(' + color + ',0)');
+    ink.fillStyle = halo;
+    ink.fillRect(0, 0, size, size);
+    return image;
+  }
+
+  const sprites = palette.map(color => light(64, color, false));
+  const diffuse = palette.map(color => light(128, color, true));
+  const textureSize = 1024;
+  const textureRadius = textureSize / 2.65;
+  const galaxy = [
+    makeGalaxyLayer(0, 2850, .081),
+    makeGalaxyLayer(185, 3450, .054)
+  ];
+
+  function makeGalaxyLayer(cloudCount, dustCount, speed) {
+    // Rasterize the dense fields once. Rotate and project the cached images per frame.
+    const image = document.createElement('canvas');
+    image.width = image.height = textureSize;
+    const ink = image.getContext('2d');
+    const center = textureSize / 2;
+    ink.globalCompositeOperation = 'lighter';
+
+    for (let i = 0; i < cloudCount + dustCount; i++) {
+      const cloud = i < cloudCount;
+      const radius = !cloud && dustCount === 2850 && i < 850
+        ? Math.pow(Math.random(), 2.1) * .34 : rand(.09, cloud ? 1.04 : 1.13);
+      const angle = i % 3 * tau / 3 + Math.log(radius + .12) * 1.72
+        + bell() * (cloud ? .43 : .20 + .32 * radius);
+      const x = center + Math.cos(angle) * radius * textureRadius;
+      const y = center + (Math.sin(angle) * radius + bell() * .09) * textureRadius;
+      const w = cloud ? rand(.14, .47) * textureRadius : rand(1.7, 4.9) + (i % 57 === 0 ? 5 : 0);
+      const h = cloud ? w * 1.32 : w * 1.65;
+      const color = cloud ? (i % 9 === 0 && radius < .45 ? 3 : 1) : (i % 13 === 0 ? 3 : i % 3);
+      ink.globalAlpha = cloud
+        ? rand(.015, .048) * (1.2 - radius * .6)
+        : rand(.13, .50) * (1.13 - radius * .35);
+      ink.drawImage(cloud ? diffuse[color] : sprites[color], x - w / 2, y - h / 2, w, h);
+    }
+    return { image, speed };
+  }
+
+  const field = Array.from({ length: 150 }, (_, i) => ({
+    x: Math.random(), y: Math.random(), speed: rand(.003, .020),
+    size: rand(2.5, 8) + (i % 23 === 0 ? 7 : 0), phase: rand(0, tau),
+    alpha: rand(.26, .79), color: i % 4
+  }));
+  const slots = [
+    [.47, -.78], [.62, .25], [.68, -1.65], [.54, 2.4], [.37, -.19], [.79, 1.18],
+    [.53, -2.55], [.72, -.38], [.43, 1.48], [.88, -.95], [.64, 2.84], [.29, .25]
+  ];
+
+  function resize() {
+    width = screen.clientWidth;
+    height = screen.clientHeight;
+    // Bound the fill/compositing cost on Retina and 4K projectors.
+    dpr = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1_300_000 / (width * height)));
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    compact = width < 650;
+    centerX = width * (compact ? .57 : .705);
+    centerY = height * (compact ? .59 : .52);
+    scale = Math.min(width * (compact ? .69 : .46), height * .95);
+    orbitScale = Math.min(1, (width - centerX - 28) / (.88 * scale));
+    titleBounds = screen.querySelector('.hero').getBoundingClientRect();
+    if (active?.announced) setArrival(...orbit(active));
+    else if (finaleShown) setArrival(centerX, centerY - scale * .28);
+  }
+
+  function project(radius, angle, elevation) {
+    const x = Math.cos(angle) * radius * scale;
+    const y = (Math.sin(angle) * radius * .48 + elevation) * scale;
+    position[0] = centerX + x * cosTilt - y * sinTilt;
+    position[1] = centerY + x * sinTilt + y * cosTilt;
+    return position;
+  }
+
+  function stamp(image, x, y, w, h, alpha) {
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+    ctx.drawImage(image, x - w / 2, y - h / 2, w, h);
+  }
+
+  function point(x, y, size, alpha, color = 0) {
+    stamp(sprites[color], x, y, size, size, alpha);
+  }
+
+  function orbit(star) {
+    const [radius, angle] = slots[star.index];
+    return project(radius * orbitScale, angle + motion * .085, .01);
+  }
+
+  function streak(x1, y1, x2, y2, alpha, size, gold = false) {
+    if (Math.abs(x2 - x1) + Math.abs(y2 - y1) < .15 || alpha <= 0) return;
+    const trail = ctx.createLinearGradient(x1, y1, x2, y2);
+    trail.addColorStop(0, gold ? '#dba64d00' : '#278dd800');
+    trail.addColorStop(.57, gold ? '#ffd289bb' : '#50acff93');
+    trail.addColorStop(1, gold ? '#fff1c3' : '#e4f8ff');
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = trail;
+    ctx.lineWidth = size;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  function flare(x, y, size, alpha, color = 0) {
+    stamp(diffuse[color], x, y, size * 2.4, size * .35, alpha * .65);
+    point(x, y, size, alpha, color);
+    point(x, y, size * .32, alpha, 2);
+  }
+
+  function setArrival(x, y) {
+    arrival.style.setProperty('--x', clamp(x, Math.min(width / 2, 175), width - Math.min(width / 2, 175)) + 'px');
+    arrival.style.setProperty('--y', clamp(y, 145, height - 55) + 'px');
+  }
+
+  function showArrival(name, message, isFinale = false) {
+    arrival.className = 'arrival';
+    arrival.querySelector('strong').textContent = name;
+    arrival.querySelector('span').textContent = message;
+    void arrival.offsetWidth;
+    arrival.classList.add('visible');
+    if (isFinale) arrival.classList.add('finale');
+    byId('announcement').textContent = name + '，' + message;
+  }
+
+  function buildConstellation() {
+    const remaining = signed.slice().sort((a, b) => slots[a.index][0] - slots[b.index][0]);
+    const points = signed.map(star => [...orbit(star)]);
+    const first = remaining.shift();
+    const connected = [first];
+    first.lightAt = .1;
+    // Grow one connected star chart by adding the shortest available link.
+    while (remaining.length) {
+      let nearestFrom, nearestIndex, shortest = Infinity;
+      for (const from of connected) {
+        const [x, y] = points[from.index];
+        for (const [index, to] of remaining.entries()) {
+          const [tx, ty] = points[to.index];
+          const distance = (x - tx) ** 2 + (y - ty) ** 2;
+          if (distance < shortest) {
+            shortest = distance;
+            nearestFrom = from;
+            nearestIndex = index;
+          }
+        }
+      }
+      const [star] = remaining.splice(nearestIndex, 1);
+      const start = .10 + (connected.length - 1) * .14;
+      star.lightAt = start + .28;
+      constellation.push({ from: nearestFrom.index, to: star.index, at: start });
+      connected.push(star);
+    }
+  }
+
+  function drawConstellation(stars, age) {
+    ctx.strokeStyle = '#90d6ff';
+    for (const link of constellation) {
+      const progress = clamp((age - link.at) / .40, 0, 1);
+      if (!progress) continue;
+      const from = stars[link.from], to = stars[link.to];
+      const travel = smooth(progress);
+      const x = from.x + (to.x - from.x) * travel;
+      const y = from.y + (to.y - from.y) * travel;
+      const pulse = 1 - progress;
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(x, y);
+      ctx.globalAlpha = .46 + pulse * .24;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      if (progress < 1) point(x, y, 23, .85, 2);
+    }
+  }
+
+  function drawNames(stars) {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = .72;
+    ctx.font = labelFont;
+    ctx.textBaseline = 'top';
+    ctx.lineWidth = 2.8;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#06101e';
+    ctx.fillStyle = '#e1effa';
+    const occupied = stars.map(({x, y}) => ({x: x - 5, y: y - 5, w: 10, h: 10}));
+    if (titleBounds) occupied.push({x: titleBounds.left, y: titleBounds.top, w: titleBounds.width, h: titleBounds.height});
+
+    for (const {star, x, y} of stars) {
+      ctx.fillStyle = winnerAwards.has(star.index) ? '#ffe0a2' : '#e1effa';
+      const w = star.labelWidth, h = 16;
+      const corners = [[x + 11, y - 8], [x - w - 11, y - 8], [x - w / 2, y + 11], [x - w / 2, y - h - 11],
+        [x + 9, y + 10], [x - w - 9, y - h - 10]];
+      let best, leastOverlap = Infinity;
+      for (const [left, top] of corners) {
+        const lx = clamp(left, 6, width - w - 6), ly = clamp(top, 6, height - h - 6);
+        let overlap = Math.abs(left - lx) + Math.abs(top - ly);
+        for (const box of occupied) {
+          const overlapX = Math.min(lx + w + 3, box.x + box.w) - Math.max(lx - 3, box.x);
+          const overlapY = Math.min(ly + h + 2, box.y + box.h) - Math.max(ly - 2, box.y);
+          overlap += Math.max(0, overlapX) * Math.max(0, overlapY);
+        }
+        if (overlap < leastOverlap) {
+          best = {x: lx, y: ly, w, h};
+          leastOverlap = overlap;
+        }
+        if (overlap === 0) break;
+      }
+      occupied.push(best);
+      ctx.strokeText(star.name, best.x, best.y);
+      ctx.fillText(star.name, best.x, best.y);
+    }
+  }
+
+  function render(now) {
+    const dt = previous === undefined ? 0 : Math.min((now - previous) / 1000, .10);
+    previous = now;
+    t += dt;
+    const still = reduced.matches;
+    const complete = constellation.length > 0;
+    if (!still) motion += dt * (draw?.phase === 'running' ? .14 : complete ? .24 : 1);
+    const intro = opening !== undefined && !reduced.matches
+      ? clamp((t - opening) / openingDuration, 0, 1) : 1;
+    if (opening !== undefined && intro === 1) {
+      opening = undefined;
+      screen.classList.remove('opening');
+      titleBounds = screen.querySelector('.hero').getBoundingClientRect();
+      updateControls();
+    }
+    const reveal = smooth(intro);
+    const dim = draw?.phase === 'running' ? .55 : 1;
+    const age = complete ? (finale == null || still ? Infinity : t - finale) : -1;
+    const sweep = (age - 1.65) / .95;
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#030914';
+    ctx.fillRect(0, 0, width, height);
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (const star of field) {
+      const x = wrap(star.x + motion * star.speed) * width;
+      const y = wrap(star.y - motion * star.speed * .48) * height;
+      point(x, y, star.size, star.alpha * dim * (.35 + .65 * reveal) *
+        (.74 + .26 * Math.sin(star.phase + motion * 1.5)), star.color);
+    }
+
+    stamp(diffuse[1], centerX, centerY, scale * 1.85, scale * 1.18, .095 * reveal * dim);
+    const galaxySpread = .50 + .50 * reveal;
+    const textureWidth = scale * galaxySpread * textureSize / textureRadius;
+    ctx.save();
+    ctx.translate(centerX, centerY);
+    ctx.rotate(rotation);
+    ctx.scale(1, .48);
+    for (const layer of galaxy) {
+      ctx.save();
+      ctx.rotate(motion * layer.speed - (1 - reveal) * .82);
+      stamp(layer.image, 0, 0, textureWidth, textureWidth, (.12 + .88 * reveal) * dim);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(centerX, centerY);
+    ctx.rotate(rotation);
+    stamp(diffuse[1], 0, 0, scale * .75, scale * .34, .29 * reveal * dim);
+    stamp(diffuse[2], 0, 0, scale * .37, scale * .15, .24 * reveal * dim);
+    stamp(diffuse[3], 0, 0, scale * .16, scale * .08, .34 * reveal * dim);
+    ctx.restore();
+
+    const stars = [];
+    for (const star of signed) {
+      if (t < star.impact) continue;
+      const [x, y] = orbit(star);
+      stars.push({star, x, y});
+    }
+    if (complete) drawConstellation(stars, age);
+    for (const {star, x, y} of stars) {
+      const pulse = .78 + .22 * Math.sin(motion * 2 + star.index);
+      const sinceLight = age - star.lightAt;
+      const lit = sinceLight >= 0;
+      const glow = lit ? Math.exp(-sinceLight * 2.8) : 0;
+      const won = winnerAwards.has(star.index);
+      flare(x, y, 25 + pulse * 7 + 20 * glow + (won ? 12 : 0),
+        won || lit ? .98 : .79, won || star.index % 4 === 0 ? 3 : 0);
+    }
+
+    if (!reduced.matches) {
+      const cycle = motion % 6.4;
+      if (!draw && intro === 1 && finale == null && cycle < .95) {
+        const x = width * (.22 + cycle * .69);
+        const y = height * (.23 - cycle * .12 + .52 * (Math.floor(motion / 6.4) % 2));
+        const alpha = Math.sin(cycle / .95 * Math.PI) * .65;
+        streak(x - width * .11, y + height * .022, x, y, alpha, 1.25);
+        point(x, y, 13, alpha, 2);
+      }
+      if (intro < 1) {
+        const glow = Math.sin(Math.PI * reveal);
+        stamp(diffuse[0], centerX, centerY, scale * (.7 + reveal * 2.1), scale * .035, glow * .50);
+        point(centerX, centerY, 44 + 45 * reveal, glow * .85, 2);
+      }
+      if (sweep > 0 && sweep < 1) {
+        stamp(diffuse[0], centerX + (sweep - .5) * scale * 1.65, centerY,
+          scale * .26, scale * .74, Math.sin(Math.PI * sweep) * .27);
+      }
+    }
+
+    if (active) drawCheckIn(active);
+    if (draw?.phase === 'running') renderDraw();
+    if (!still && draw?.phase === 'result' && t - draw.finished < 2.05) drawCongratulations(t - draw.finished);
+    if (age >= finaleReveal && !finaleShown) {
+      finaleShown = true;
+      setArrival(centerX, centerY - scale * .28);
+      showArrival('全员到齐', '签到完成', true);
+    }
+    if (stars.length) drawNames(stars);
+    advance();
+    requestAnimationFrame(render);
+  }
+
+  function drawCheckIn(star) {
+    const [x, y] = orbit(star);
+    const age = t - star.started;
+    const burstAge = t - star.impact;
+    if (burstAge < 0 && !reduced.matches) {
+      const travel = Math.pow(clamp(age / .64, 0, 1), 1.65);
+      const fromX = width * (compact ? -.25 : -.08);
+      const fromY = height * .17;
+      const headX = fromX + (x - fromX) * travel;
+      const headY = fromY + (y - fromY) * travel;
+      const tail = Math.max(0, travel - .35);
+      const tailX = fromX + (x - fromX) * tail;
+      const tailY = fromY + (y - fromY) * tail;
+      streak(tailX, tailY, headX, headY, .41, 5);
+      streak(tailX, tailY, headX, headY, .98, 1.7);
+      flare(headX, headY, 46, .95, 2);
+    }
+    if (burstAge < 0) return;
+    if (!star.announced) {
+      setArrival(x, y);
+      star.announced = true;
+      showArrival(star.name, '签到成功');
+      if (draw?.phase === 'ready') updateDrawControls();
+    }
+    if (reduced.matches || burstAge > 1.35) return;
+    const flash = Math.exp(-burstAge * 3.8);
+    flare(x, y, 118 + burstAge * 190, flash, 2);
+    stamp(diffuse[0], x, y, 360 + burstAge * 95, 9, flash * .85);
+    stamp(diffuse[2], x, y, 5, 94, flash * .73);
+    for (const spark of star.sparks) {
+      const length = spark.speed * (1 - Math.exp(-burstAge * 2.7)) * scale;
+      const px = x + spark.x * length;
+      const py = y + spark.y * length;
+      const alpha = 1 - burstAge / spark.life;
+      if (alpha <= 0) continue;
+      const tail = Math.min(length, scale * spark.speed * .30 * alpha);
+      streak(px - spark.x * tail, py - spark.y * tail, px, py, alpha * .9, spark.size / 5);
+      point(px, py, spark.size, alpha, spark.color);
+    }
+  }
+
+  function updateControls() {
+    const count = signed.length;
+    byId('count').textContent = count;
+    byId('empty').hidden = count > 0;
+    byId('names').hidden = count === 0;
+    byId('simulate').disabled = count + pending.length >= participants.length;
+    byId('auto').disabled = count === participants.length;
+    byId('replay-opening').disabled = reduced.matches || opening !== undefined || Boolean(active || auto) ||
+      finale != null;
+    byId('auto').textContent = auto ? '暂停演示' : '自动演示';
+    byId('auto').setAttribute('aria-pressed', String(auto));
+  }
+
+  function beginCheckIn() {
+    const index = signed.length;
+    const name = participants[index];
+    ctx.font = labelFont;
+    const star = {
+      name, index, started: t, labelWidth: Math.ceil(ctx.measureText(name).width),
+      impact: t + (reduced.matches ? 0 : .64),
+      sparks: Array.from({ length: 82 }, (_, i) => {
+        const angle = rand(0, tau);
+        return {
+          x: Math.cos(angle), y: Math.sin(angle) * .58 - Math.cos(angle) * .20,
+          speed: rand(.04, .36), life: rand(.37, 1.28), size: rand(3.3, 10), color: i % 4
+        };
+      })
+    };
+    active = star;
+    signed.push(star);
+    const item = document.createElement('li');
+    item.textContent = star.name;
+    byId('names').append(item);
+    updateControls();
+  }
+
+  let finaleShown = false;
+  function advance() {
+    if (opening !== undefined) return;
+    if (finale != null && t - finale >= (reduced.matches ? .1 : finaleEffectDuration)) {
+      finale = null;
+      updateControls();
+    }
+    if (active && t - active.impact >= (signed.length === participants.length ? 3.15 : 2.72)) {
+      active = null;
+      if (signed.length === participants.length) {
+        buildConstellation();
+        finale = t;
+        auto = false;
+        updateControls();
+      }
+    }
+    if (!draw && !active && signed.length < participants.length && (pending.length || auto)) {
+      pending.shift();
+      beginCheckIn();
+    }
+  }
+
+  function playOpening() {
+    if (reduced.matches) return;
+    opening = t;
+    screen.classList.add('opening');
+    updateControls();
+  }
+
+  function drawCandidates() {
+    return signed.filter(star => t >= star.impact && !winnerAwards.has(star.index));
+  }
+
+  function updateDrawControls() {
+    const award = awards[awardIndex];
+    const remaining = award.limit - award.winners.length;
+    const available = drawCandidates().length;
+    const ready = draw.phase === 'ready';
+    const running = draw.phase === 'running';
+    for (const [index, option] of Array.from(awardSelect.options).entries()) {
+      const item = awards[index];
+      option.textContent = item.name + ' · ' + item.winners.length + '/' + item.limit + ' 名';
+    }
+    awardSelect.value = awardIndex;
+    awardSelect.disabled = !ready;
+    byId('draw-one').hidden = !ready;
+    byId('draw-one').disabled = !remaining || !available;
+    byId('draw-all').hidden = !ready;
+    byId('draw-all').disabled = !remaining || available < remaining;
+    byId('draw-continue').hidden = draw.phase !== 'result';
+    byId('draw-close').disabled = running;
+    const status = running ? '正在揭晓，请稍候' : draw.phase === 'result' ? '本轮已揭晓' : '当前 ' + available + ' 人可抽';
+    byId('draw-summary').textContent = '剩余 ' + remaining + ' 个名额 · ' + status +
+      (ready && remaining && available < remaining ? '。可逐位抽取，剩余名额保留。' : '');
+  }
+
+  function prepareDraw() {
+    auto = false;
+    draw = { phase: 'ready' };
+    const next = awards.findIndex(award => award.winners.length < award.limit);
+    if (next >= 0) awardIndex = next;
+    screen.classList.add('drawing');
+    drawPanel.hidden = false;
+    drawStage.hidden = true;
+    byId('draw-congrats').hidden = true;
+    updateControls();
+    updateDrawControls();
+    awardSelect.focus();
+  }
+
+  function startDraw(all) {
+    if (draw?.phase !== 'ready') return;
+    const award = awards[awardIndex];
+    const remaining = award.limit - award.winners.length;
+    const candidates = drawCandidates();
+    const number = all ? remaining : 1;
+    if (!remaining || candidates.length < number) return;
+
+    const pool = candidates.slice();
+    const winners = Array.from({length: number}, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    award.winners.push(...winners);
+    draw = { phase: 'running', candidates, winners, started: t, revealed: 0, award };
+    drawStage.hidden = false;
+    drawStage.classList.remove('reveal');
+    byId('draw-stage-award').textContent = award.name;
+    byId('draw-stage-name').hidden = true;
+    byId('draw-stage-status').hidden = false;
+    byId('draw-congrats').hidden = true;
+    const winnerList = byId('draw-winners');
+    winnerList.replaceChildren();
+    winnerList.hidden = true;
+    updateDrawControls();
+    if (reduced.matches) {
+      for (const winner of winners) revealWinner(winner);
+      finishDraw();
+    }
+  }
+
+  function revealWinner(star) {
+    draw.revealed++;
+    winnerAwards.set(star.index, draw.award.name);
+    drawStage.classList.remove('reveal');
+    byId('draw-stage-name').hidden = false;
+    byId('draw-stage-name').textContent = star.name;
+    byId('draw-stage-status').hidden = true;
+    void drawStage.offsetWidth;
+    drawStage.classList.add('reveal');
+    const item = document.createElement('li');
+    item.textContent = star.name;
+    byId('draw-winners').append(item);
+    byId('announcement').textContent = draw.award.name + '，' + star.name;
+  }
+
+  function finishDraw() {
+    draw.phase = 'result';
+    draw.finished = t;
+    const congrats = byId('draw-congrats');
+    congrats.hidden = false;
+    congrats.onanimationend = event => {
+      if (event.target === congrats) congrats.hidden = true;
+    };
+    if (draw.winners.length > 1) {
+      drawStage.classList.remove('reveal');
+      byId('draw-stage-name').hidden = true;
+      byId('draw-winners').hidden = false;
+    }
+    updateDrawControls();
+    if (!screen.classList.contains('cinema')) byId('draw-continue').focus();
+  }
+
+  function drawCongratulations(age) {
+    const baseY = height * (compact ? .295 : .25);
+    const size = Math.min(scale * .55, 350);
+    const progress = clamp(age / .72, 0, 1);
+    const head = centerX + (smooth(progress) - .5) * size * 1.54;
+    const light = Math.sin(progress * Math.PI);
+    streak(head - size * .52, baseY + 24, head, baseY + 24, light * .95, 1.65, true);
+    stamp(diffuse[3], centerX, baseY, size * 1.55, 82, light * .15);
+
+    const lift = 1 - Math.exp(-age * 2.1);
+    const fade = (1 - Math.exp(-age * 13)) * Math.max(0, 1 - age / 1.72);
+    for (let i = 0; i < 36; i++) {
+      const offset = i / 35 - .5;
+      const x = centerX + offset * size * (.64 + lift * .72);
+      const y = baseY + Math.sin(i * 2.34) * (12 + 42 * lift) - age * 8;
+      point(x, y, 3 + i % 6, fade * (.48 + i % 4 * .14), 3);
+    }
+  }
+
+  function renderDraw() {
+    const elapsed = t - draw.started;
+    const revealAt = draw.award === awards.at(-1) ? 2.85 : 2.35;
+    const interval = .83;
+    const sweep = clamp(elapsed / 1.8, 0, 1);
+    if (sweep < 1) {
+      const sweepX = width * (.14 + sweep * .91);
+      const sweepY = centerY + scale * (.40 - sweep * .72);
+      const alpha = Math.sin(Math.PI * sweep);
+      stamp(diffuse[0], sweepX, centerY, scale * .22, scale * 1.12, alpha * .32);
+      streak(sweepX - scale * .52, sweepY + scale * .16, sweepX, sweepY, alpha * .95, 2.2);
+      for (const star of draw.candidates) {
+        const [x, y] = orbit(star);
+        const light = Math.max(0, 1 - Math.abs(x - sweepX) / (scale * .18));
+        if (light > 0) flare(x, y, 37 + light * 19, light * .92, 2);
+      }
+    }
+
+    const current = Math.min(draw.winners.length - 1, Math.max(0, Math.floor((elapsed - revealAt) / interval)));
+    const winner = draw.winners[current];
+    const [x, y] = orbit(winner);
+    const age = elapsed - revealAt - current * interval;
+    if (age >= -.48 && age < 0) {
+      const progress = smooth((age + .48) / .48);
+      const headX = x + (width - x) * (1 - progress);
+      const headY = y - scale * .66 * (1 - progress);
+      streak(headX + scale * .28, headY - scale * .19, headX, headY, .96, 2.6, true);
+      flare(headX, headY, 68, .70, 3);
+    }
+    if (age >= 0) {
+      if (draw.revealed === current) revealWinner(winner);
+      const flash = Math.exp(-age * 3.1);
+      const size = scale * (draw.award === awards.at(-1) ? .85 : .62);
+      stamp(diffuse[3], x, y, size * 2.8, 16 + age * 9, flash * .9);
+      flare(x, y, size * (.65 + age * .2), flash * .89, 3);
+      const radius = size * .52 * (1 - Math.exp(-age * 4.5));
+      ctx.globalAlpha = flash * .76;
+      ctx.strokeStyle = '#ffdd98';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.ellipse(x, y, radius, radius * .46, rotation, 0, tau);
+      ctx.stroke();
+      for (let i = 0; i < 26; i++) {
+        const angle = i * tau / 26 + winner.index;
+        const distance = radius * (.48 + (i % 7) * .11);
+        const px = x + Math.cos(angle) * distance;
+        const py = y + Math.sin(angle) * distance * .64;
+        point(px, py, 5 + i % 5 * 2, flash * .9, 3);
+      }
+    }
+    if (draw.revealed === draw.winners.length && age >= .78) finishDraw();
+  }
+
+  const activitySettings = byId('activity-settings');
+  const activityInput = byId('activity-name');
+  const activityTitle = byId('activity-title');
+  const titleKey = 'huigongchuang.checkin.activityName';
+  const linkedTitle = new URLSearchParams(location.search).get('title')?.trim();
+  let savedTitle;
+  try {
+    savedTitle = localStorage.getItem(titleKey);
+  } catch {
+    // The title remains editable in browsing modes that disable local storage.
+  }
+
+  function displayTitle(name) {
+    activityTitle.textContent = name;
+    activityTitle.classList.toggle('long', Array.from(name).length > 8);
+    document.title = name + ' · 慧共创签到大屏';
+    titleBounds = screen.querySelector('.hero').getBoundingClientRect();
+  }
+
+  displayTitle(linkedTitle || savedTitle || '慧共创交流活动');
+  byId('edit-title').onclick = () => {
+    activityInput.value = activityTitle.textContent;
+    activitySettings.showModal();
+    activityInput.select();
+  };
+  byId('cancel-title').onclick = () => activitySettings.close();
+  activityInput.oninput = () => activityInput.setCustomValidity('');
+  byId('activity-form').onsubmit = event => {
+    event.preventDefault();
+    const name = activityInput.value.trim();
+    if (!name) {
+      activityInput.setCustomValidity('请输入签到项名称');
+      activityInput.reportValidity();
+      return;
+    }
+    displayTitle(name);
+    try {
+      localStorage.setItem(titleKey, name);
+      if (linkedTitle) {
+        const url = new URL(location.href);
+        url.searchParams.set('title', name);
+        history.replaceState(null, '', url);
+      }
+    } catch {
+      // The current screen already shows the new name.
+    }
+    activitySettings.close();
+  };
+
+  byId('simulate').onclick = () => {
+    if (signed.length + pending.length >= participants.length) return;
+    pending.push(true);
+    advance();
+    updateControls();
+  };
+  byId('auto').onclick = () => {
+    auto = !auto;
+    advance();
+    updateControls();
+  };
+  byId('replay-opening').onclick = playOpening;
+  for (const [index, award] of awards.entries()) awardSelect.add(new Option(award.name, String(index)));
+  byId('open-draw').onclick = prepareDraw;
+  awardSelect.onchange = () => {
+    awardIndex = Number(awardSelect.selectedIndex);
+    updateDrawControls();
+  };
+  byId('draw-one').onclick = () => startDraw(false);
+  byId('draw-all').onclick = () => startDraw(true);
+  byId('draw-continue').onclick = prepareDraw;
+  byId('draw-close').onclick = () => {
+    draw = null;
+    screen.classList.remove('drawing');
+    drawPanel.hidden = drawStage.hidden = true;
+    byId('draw-congrats').hidden = true;
+    byId('open-draw').focus();
+  };
+  byId('reset').onclick = () => {
+    signed.length = pending.length = constellation.length = 0;
+    active = finale = null;
+    auto = finaleShown = false;
+    winnerAwards.clear();
+    for (const award of awards) award.winners.length = 0;
+    arrival.className = 'arrival';
+    byId('announcement').textContent = '';
+    byId('names').replaceChildren();
+    updateControls();
+  };
+  byId('roster').onclick = () => byId('people').showModal();
+  byId('fullscreen').onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await screen.requestFullscreen();
+    } catch {
+      screen.classList.add('cinema');
+      byId('announcement').textContent = '已隐藏操作按钮，按 H 恢复。';
+    }
+  };
+  document.addEventListener('fullscreenchange', () => {
+    byId('fullscreen').textContent = document.fullscreenElement ? '退出全屏' : '全屏';
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key.toLowerCase() === 'h' && !event.repeat && !byId('people').open && !activitySettings.open) {
+      screen.classList.toggle('cinema');
+    }
+  });
+  document.addEventListener('visibilitychange', () => { previous = undefined; });
+  new ResizeObserver(resize).observe(screen);
+  resize();
+  playOpening();
+  updateControls();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

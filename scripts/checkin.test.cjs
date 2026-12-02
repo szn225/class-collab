@@ -66,6 +66,39 @@ test('HTTP route persists state, prevents concurrent duplicate attendance and co
  async function api(command,body={},token='owner'){return route.POST(new NextRequest('http://localhost/api/v2/'+command.replaceAll('.','/'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({requestId:'http_checkin_'+(++seq),...body})}),{params:{path:command.split('.')}})}
  const a=(await (await api('checkin.create',{name:'并发签到',type:'multi',names:['张晓'],points:5,confirmPrice:2})).json()).data;await api('checkin.join',{code:a.code},'manager');const sign={checkinId:a.id,round:1,personId:a.people[0].id,strokes,signatureRatio:.6};const responses=await Promise.all([api('checkin.sign',sign),api('checkin.sign',sign,'manager')]);assert.deepEqual(responses.map(r=>r.status).sort(),[200,409]);assert.equal(current.state.checkins[0].rounds[0].records.length,1);const report=await api('checkin.report',{checkinId:a.id,round:1});assert.equal((await report.json()).data.totalPoints,5);const denied=await api('checkin.export',{checkinId:a.id,round:1},'stranger');assert.equal(denied.status,403);assert.equal((await api('checkin.list',{},'bogus')).status,401);
  const before=current.revision;for(let i=0;i<12;i++)assert.equal((await api('checkin.join',{code:'000000'},'stranger')).status,404);assert.equal((await api('checkin.join',{code:'000000'},'stranger')).status,429);assert.ok(current.revision>before);
- const cwd=process.cwd();try{process.chdir(path.join(root,'backend'));const exported=await api('checkin.export',{checkinId:a.id,round:1});assert.equal(exported.status,200);assert.equal(exported.headers.get('content-type'),'application/pdf');const data=Buffer.from(await exported.arrayBuffer());assert.equal(data.subarray(0,5).toString(),'%PDF-');fs.mkdirSync(path.join(root,'docs/checkin-development'),{recursive:true});fs.writeFileSync(path.join(root,'docs/checkin-development/sample-report.pdf'),data)}finally{process.chdir(cwd)}
+ const cwd=process.cwd();try{process.chdir(path.join(root,'backend'));const exported=await api('checkin.export',{checkinId:a.id,round:1});assert.equal(exported.status,200);assert.equal(exported.headers.get('content-type'),'application/pdf');const data=Buffer.from(await exported.arrayBuffer());assert.equal(data.subarray(0,5).toString(),'%PDF-')}finally{process.chdir(cwd)}
 });
-test('PDF long names and multiple pages preserve printable text and vector signatures',async()=>{const {checkinPdf}=require('../backend/src/lib/v2/checkin-pdf.ts');const report={name:'长标题签到活动：教师人工智能共创学习成果交流与实践分享会',round:3,signed:30,total:30,totalPoints:90,people:Array.from({length:30},(_,i)=>({name:'参与者'+(i+1)+'（人工智能实践交流小组教师代表）',signed:true,signedAt:now,points:3,strokes,signatureRatio:.6}))};const cwd=process.cwd();try{process.chdir(path.join(root,'backend'));const pdf=await checkinPdf(report);assert.equal(pdf.subarray(0,5).toString(),'%PDF-');fs.mkdirSync(path.join(root,'docs/checkin-development'),{recursive:true});fs.writeFileSync(path.join(root,'docs/checkin-development/sample-multipage.pdf'),pdf)}finally{process.chdir(cwd)}});
+test('HTTP commits roster totals and linked incentive points together across rounds and revocations',async()=>{
+ let state=fixture(),version=0;
+ state.config.incentiveCreateEnabled=true;state.config.incentiveCreatePoints=0;
+ for(const session of state.sessions)session.expires=Date.now()+86400000;
+ const {read,cas}=store.database;
+ store.database.read=async()=>({revision:version,state:structuredClone(state)});
+ store.database.cas=async(revision,next)=>{if(revision!==version)return false;state=structuredClone(next);version++;return true};
+ async function api(command,body={}){
+  const parts=command.split('.');
+  const response=await route.POST(new NextRequest('http://localhost/api/v2/'+parts.join('/'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({requestId:'linked_http_'+(++seq),...body})}),{params:{path:parts}});
+  const result=await response.json();assert.equal(response.status,200,result.error);return result.data;
+ }
+ try{
+  const a=await api('checkin.create',{name:'同步验收',type:'multi',names:['甲','乙'],points:3,confirmPrice:2});
+  const checkinId=a.id,personId=a.people[0].id;
+  const {id:projectId}=await api('incentive.create',{name:'活动积分',checkinId,confirmPrice:0});
+  const sign=round=>api('checkin.sign',{checkinId,personId,round,strokes,signatureRatio:.6,requestId:'linked_http_sign_'+round});
+  const first=await sign(1);
+  assert.equal((await sign(1)).recordId,first.recordId);
+  await api('checkin.round',{checkinId,revision:first.item.revision});
+  const second=await sign(2);
+  assert.deepEqual(second.item.people.map(p=>[p.attendanceCount,p.attendancePoints]),[[2,6],[0,0]]);
+  const score=()=>api('incentive.get',{projectId});
+  assert.equal((await score()).people[0].score,6);
+  const revoked=await api('checkin.sign.revoke',{checkinId,revision:second.item.revision,round:1,recordId:first.recordId,confirm:true});
+  assert.equal(revoked.item.people[0].signed,true);
+  assert.equal(revoked.item.people[0].attendanceCount,1);
+  assert.equal(revoked.item.people[0].attendancePoints,3);
+  assert.equal((await score()).people[0].score,3);
+  const records=await api('incentive.records',{projectId});
+  assert.deepEqual(records.items.map(e=>[e.source,e.delta]),[['reversal',-3],['checkin',3],['checkin',3]]);
+ }finally{Object.assign(store.database,{read,cas})}
+});
+test('PDF long names and multiple pages preserve printable text and vector signatures',async()=>{const {checkinPdf}=require('../backend/src/lib/v2/checkin-pdf.ts');const report={name:'长标题签到活动：教师人工智能共创学习成果交流与实践分享会',round:3,signed:30,total:30,totalPoints:90,people:Array.from({length:30},(_,i)=>({name:'参与者'+(i+1)+'（人工智能实践交流小组教师代表）',signed:true,signedAt:now,points:3,strokes,signatureRatio:.6}))};const cwd=process.cwd();try{process.chdir(path.join(root,'backend'));const pdf=await checkinPdf(report);assert.equal(pdf.subarray(0,5).toString(),'%PDF-')}finally{process.chdir(cwd)}});

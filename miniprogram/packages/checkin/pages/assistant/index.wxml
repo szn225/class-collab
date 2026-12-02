@@ -1,7 +1,7 @@
 <app-nav title="{{titles[screen]}}" show-back="{{true}}" custom-back="{{true}}" bind:back="back" bind:home="home"/>
-<view class="assistant {{screen === 'home' ? 'assistant-home' : ''}} {{screen === 'onsite' ? 'assistant-onsite' : ''}} {{screen === 'signature' ? 'paper-page' : ''}}">
+<view class="assistant {{screen === 'home' ? 'assistant-home' : ''}} {{screen === 'onsite' ? 'assistant-onsite' : ''}} {{screen === 'people' ? 'assistant-roster' : ''}} {{screen === 'signature' ? 'paper-page' : ''}}">
  <view wx:if="{{!loggedIn}}" class="success-intro"><view class="heading">签到统计助手</view><view class="muted">登录后创建签到项，或通过管理密码加入协同。</view><button class="primary" bindtap="login" loading="{{busy}}" disabled="{{busy}}">登录并继续</button></view>
- <view wx:if="{{error && screen !== 'signature'}}" class="checkin-error" role="alert"><view>{{error}}</view><button class="text-button" bindtap="refresh" disabled="{{busy || loading}}">刷新数据</button></view>
+ <view wx:if="{{error && screen !== 'signature' && !personEditor}}" class="checkin-error" role="alert"><view>{{error}}</view><button class="text-button" bindtap="refresh" disabled="{{busy || loading}}">刷新数据</button></view>
  <view wx:if="{{loading}}" class="muted loading-state">正在更新签到数据…</view>
  <block wx:if="{{loggedIn}}">
  <block wx:if="{{screen === 'home'}}">
@@ -31,12 +31,91 @@
   <view class="manage-intro"><view class="row"><view class="section-title grow">{{current.name}}</view><text class="badge {{current.ended ? 'gray' : ''}}">{{current.ended ? '已结束' : (current.signed ? '进行中' : '未开始')}}</text></view><view class="muted">{{current.type === 'single' ? '单次签到 – 一场活动，一次记录' : '多次签到 – 多轮活动，持续统计'}}</view></view>
   <view class="card"><view class="stats"><view><text class="stat-number">{{current.signed}}</text><text>已签到</text></view><view><text class="stat-number">{{current.total - current.signed}}</text><text>未签到</text></view><view><text class="stat-number">{{current.rate}}<text class="unit">%</text></text><text>签到率</text></view></view><view class="progress"><view style="width:{{current.rate}}%"/></view><view class="small">当前轮次：第 {{current.round}} 轮</view></view>
   <button class="primary" data-screen="onsite" bindtap="go" disabled="{{current.ended || busy}}"><ui-icon name="edit" tone="on-accent"/>开始现场签到</button>
-  <view class="card menu"><button data-screen="people" bindtap="go"><ui-icon name="members"/><text>人员名单</text><text class="muted">{{current.total}} 人</text><ui-icon name="chevron-right" size="18px"/></button><button data-screen="stats" bindtap="go"><ui-icon name="chart-bar"/><text>记录与统计</text><ui-icon name="chevron-right" size="18px"/></button><button data-screen="collaborators" bindtap="go"><ui-icon name="lock"/><text>协同管理</text><ui-icon name="chevron-right" size="18px"/></button><button wx:if="{{current.type === 'multi' && current.owner}}" bindtap="newRound" disabled="{{current.ended || busy}}"><ui-icon name="refresh"/><text>开始下一轮</text><ui-icon name="chevron-right" size="18px"/></button></view><button class="secondary" bindtap="toggleEnded" disabled="{{busy}}">{{current.ended ? '重新开启签到' : '结束签到'}}</button>
+  <view class="card menu"><button data-screen="people" bindtap="go"><ui-icon name="members"/><text>人员名单</text><text class="muted">{{current.total}} 人</text><ui-icon name="chevron-right" size="18px"/></button><button bindtap="openLottery"><ui-icon name="share"/><text>大屏与抽奖</text><ui-icon name="chevron-right" size="18px"/></button><button data-screen="stats" bindtap="go"><ui-icon name="chart-bar"/><text>记录与统计</text><ui-icon name="chevron-right" size="18px"/></button><button data-screen="collaborators" bindtap="go"><ui-icon name="lock"/><text>协同管理</text><ui-icon name="chevron-right" size="18px"/></button><button wx:if="{{current.type === 'multi' && current.owner}}" bindtap="newRound" disabled="{{current.ended || busy}}"><ui-icon name="refresh"/><text>开始下一轮</text><ui-icon name="chevron-right" size="18px"/></button></view><button class="secondary" bindtap="toggleEnded" disabled="{{busy}}">{{current.ended ? '重新开启签到' : '结束签到'}}</button>
  </block>
- <block wx:elif="{{screen === 'onsite' || screen === 'people'}}">
-  <block wx:if="{{screen === 'onsite'}}"><view class="onsite-heading"><view class="section-title grow">{{current.name}}</view><button class="onsite-search-toggle" bindtap="toggleSearch" aria-expanded="{{searchOpen}}"><text>{{searchOpen ? '收起' : '搜索'}}</text><ui-icon name="search" size="20px"/></button></view><view wx:if="{{searchOpen}}" class="search onsite-search"><ui-icon name="search" size="20px"/><input placeholder="搜索姓名" value="{{query}}" bindinput="search" focus="{{searchOpen}}" confirm-type="search" placeholder-class="input-placeholder" placeholder-style="font-size:15px;font-weight:400;color:#65736B"/></view></block>
-  <block wx:else><view class="roster-toolbar"><view class="roster-actions"><text class="roster-count">共{{current.total}}人</text><button wx:if="{{current.owner && !current.ended}}" class="roster-add" bindtap="addPerson"><ui-icon name="add" size="18px"/><text>增加人员</text></button></view><view class="search roster-search"><ui-icon name="search" size="20px"/><input placeholder="搜索" value="{{query}}" bindinput="search" placeholder-class="input-placeholder" placeholder-style="font-size:15px;font-weight:400;color:#65736B"/></view></view></block>
-  <view class="people-grid"><block wx:for="{{visiblePeople}}" wx:key="id"><button wx:if="{{screen === 'people'}}" class="person roster-person" data-id="{{item.id}}" bindlongpress="removePerson" disabled="{{!current.owner || current.ended || item.signed}}"><text class="roster-person-name">{{item.name}}</text></button><button wx:else class="person {{item.signed ? 'done' : ''}}" data-id="{{item.id}}" bindtap="selectPerson" disabled="{{item.signed || current.ended}}"><view class="person-copy"><view class="person-name">{{item.name}}</view><view class="person-state {{item.signed ? 'person-state-done' : ''}}"><ui-icon wx:if="{{item.signed}}" name="check-circle" tone="positive" size="16px"/><text>{{item.signed ? '已签到' : '待签'}}</text></view></view></button></block></view><view wx:if="{{screen === 'onsite'}}" class="muted onsite-count">已签 {{current.signed}} / {{current.total}}</view><view wx:if="{{screen === 'people' && current.owner && !current.ended}}" class="small roster-note">长按未签到人员可移除，已签到记录会保留。</view><view class="footnote" wx:if="{{!visiblePeople.length}}">没有找到对应姓名，请联系管理者核对名单</view>
+ <block wx:elif="{{screen === 'lottery'}}">
+  <view class="manage-intro">
+   <view class="section-title">{{current.name}}</view>
+   <view class="muted">第 {{lottery ? lottery.displayRound : current.round}} 轮 · 已签到 {{lottery ? lottery.displaySigned : current.signed}} / {{lottery ? lottery.displayTotal : current.total}} 人</view>
+  </view>
+  <view wx:if="{{lottery && !lottery.enabled}}" class="card lottery-connection">
+   <view class="section-title">签到大屏</view>
+   <view class="small lottery-help">在电脑上展示实时签到星图，也可以按奖项进行现场抽奖。</view>
+   <button wx:if="{{current.owner}}" class="primary lottery-copy" bindtap="enableLottery" loading="{{busy}}" disabled="{{busy}}">开通大屏</button>
+   <view wx:else class="small lottery-help">由签到项创建者开通。</view>
+  </view>
+  <view wx:if="{{lottery.enabled && current.owner}}" class="card lottery-connection">
+   <view class="row"><text class="section-title">签到大屏</text><text class="badge">已开通</text></view>
+   <view class="small lottery-help">将本活动链接发给现场主持人，在电脑浏览器打开。</view>
+   <button class="primary lottery-copy" bindtap="copyCheckinScreen" disabled="{{busy}}"><ui-icon name="copy" tone="on-accent" size="18px"/>复制本活动大屏链接</button>
+   <button class="text-button lottery-disclosure" bindtap="toggleLotteryLinkTools" aria-expanded="{{lotteryLinkTools}}">链接管理<ui-icon name="{{lotteryLinkTools ? 'chevron-up' : 'chevron-down'}}" size="16px"/></button>
+   <view wx:if="{{lotteryLinkTools}}" class="lottery-detail">
+    <view class="small">更换后旧大屏会失效，签到和中奖记录会保留。</view>
+    <button class="secondary" bindtap="rotateCheckinScreen" disabled="{{busy}}">作废并更换链接</button>
+   </view>
+  </view>
+  <view wx:if="{{lottery.enabled}}" class="card menu lottery-settings-link">
+   <button bindtap="openLotterySettings"><ui-icon name="settings"/><text>抽奖设置</text><text class="small">{{lottery.locked || !current.owner ? '查看规则' : (lottery.awards.length ? lottery.awards.length + ' 个奖项' : '待设置')}}</text><ui-icon name="chevron-right" size="18px"/></button>
+  </view>
+  <view wx:elif="{{lottery}}" class="card menu lottery-settings-link">
+   <view class="lottery-locked-row"><ui-icon name="settings"/><text>抽奖设置</text><text class="small">开通后可设置</text></view>
+  </view>
+  <view wx:if="{{lottery.drawn}}" class="card menu lottery-settings-link">
+   <button bindtap="toggleLotteryHistory" aria-expanded="{{lotteryHistoryOpen}}"><ui-icon name="history"/><text>中奖记录</text><text class="small">已抽出 {{lottery.drawn}} / {{lottery.totalPrizes}} 位</text><ui-icon name="{{lotteryHistoryOpen ? 'chevron-up' : 'chevron-down'}}" size="18px"/></button>
+   <view wx:if="{{lotteryHistoryOpen}}" class="lottery-detail">
+    <view wx:for="{{lottery.awards}}" wx:key="id" class="lottery-record">
+     <view class="row"><text class="label">{{item.name}}</text><text class="small">{{item.winners.length ? item.winners.length + ' / ' + item.limit + ' 名 · ' + item.time : '待开奖 · ' + item.limit + ' 名'}}</text></view>
+     <view wx:if="{{item.winnerNames}}" class="lottery-names">{{item.winnerNames}}</view>
+    </view>
+   </view>
+  </view>
+ </block>
+ <block wx:elif="{{screen === 'lotterySettings' && lottery}}">
+  <view class="section-title">{{current.name}}</view>
+  <view wx:if="{{current.type === 'multi' && lottery.rounds.length > 1}}" class="card lottery-settings-card">
+   <view class="row"><text class="section-title">参与轮次</text><text class="badge">{{lottery.rounds[lotteryRoundIndex].signed}} 人已签到</text></view>
+   <picker range="{{lottery.rounds}}" range-key="number" value="{{lotteryRoundIndex}}" bindchange="lotteryRound" disabled="{{lottery.locked || !current.owner || busy || current.type === 'single'}}"><view class="lottery-round">第 {{lottery.rounds[lotteryRoundIndex].number}} 轮 <ui-icon name="chevron-down" size="18px"/></view></picker>
+   <view class="small lottery-help">同一场抽奖每人最多中奖一次</view>
+  </view>
+  <view class="row lottery-record-heading"><text class="section-title">奖项与开奖顺序</text><button wx:if="{{!lottery.locked && current.owner}}" class="text-button" bindtap="lotteryAdd" disabled="{{busy}}">＋ 添加奖项</button></view>
+  <view wx:if="{{lotteryDraft.length}}" class="card lottery-edit">
+   <view wx:for="{{lotteryDraft}}" wx:key="key" class="lottery-prize">
+    <text class="lottery-order">{{index + 1}}</text>
+    <input value="{{item.name}}" data-index="{{index}}" data-field="name" bindinput="lotteryField" maxlength="30" placeholder="奖项名称" disabled="{{lottery.locked || !current.owner || busy}}"/>
+    <input type="number" value="{{item.limit}}" data-index="{{index}}" data-field="limit" bindinput="lotteryField" maxlength="3" placeholder="人数" disabled="{{lottery.locked || !current.owner || busy}}"/>
+    <text class="small">人</text>
+    <button wx:if="{{!lottery.locked && current.owner}}" class="text-button lottery-options" data-index="{{index}}" bindtap="lotteryMenu" aria-label="调整顺序或删除" disabled="{{busy}}">⋯</button>
+   </view>
+  </view>
+  <view wx:else class="card small">添加奖项并填写中奖人数</view>
+  <view class="notice">{{lottery.locked ? '本场已经开奖，奖项和参与轮次已锁定。' : '首次开奖后，本场奖项和参与轮次将锁定。'}}</view>
+  <view class="lottery-save"><view class="small">{{lotteryDraft.length}} 个奖项 · 共 {{lotteryTotal}} 个中奖名额</view><button wx:if="{{!lottery.locked && current.owner}}" class="primary" bindtap="saveLottery" loading="{{busy}}" disabled="{{busy || !lotteryDraft.length}}">保存设置</button></view>
+ </block>
+ <block wx:elif="{{screen === 'people'}}">
+  <view class="roster-toolbar">
+   <view class="roster-actions">
+    <text class="roster-count">共{{current.total}}人</text>
+    <button wx:if="{{current.owner && !current.ended}}" class="roster-add" bindtap="addPerson" disabled="{{busy}}"><ui-icon name="add" size="18px"/><text>增加人员</text></button>
+   </view>
+   <view class="search roster-search"><input placeholder="搜索" aria-label="搜索人员姓名" value="{{query}}" bindinput="search" placeholder-class="input-placeholder"/><ui-icon name="search" size="20px"/></view>
+  </view>
+  <view class="roster-list">
+   <view wx:for="{{visiblePeople}}" wx:key="id" class="roster-row">
+    <text class="roster-person-name">{{item.name}}</text>
+    <view class="roster-totals">
+     <text>签到 <text class="roster-number">{{item.attendanceCount >= 0 ? item.attendanceCount : '—'}}</text> 次</text>
+     <text aria-hidden="true">·</text>
+     <text>积 <text class="roster-number">{{item.attendancePoints >= 0 ? item.attendancePoints : '—'}}</text> 分</text>
+    </view>
+    <button wx:if="{{current.owner}}" class="text-button roster-edit" data-id="{{item.id}}" bindtap="editPerson" aria-label="编辑{{item.name}}" disabled="{{busy}}">编辑</button>
+   </view>
+   <view class="footnote" wx:if="{{!visiblePeople.length}}">{{query ? '未找到匹配人员' : '暂无人员'}}</view>
+  </view>
+ </block>
+ <block wx:elif="{{screen === 'onsite'}}">
+  <view class="onsite-heading"><view class="section-title grow">{{current.name}}</view><button class="onsite-search-toggle" bindtap="toggleSearch" aria-expanded="{{searchOpen}}"><text>{{searchOpen ? '收起' : '搜索'}}</text><ui-icon name="search" size="20px"/></button></view><view wx:if="{{searchOpen}}" class="search onsite-search"><ui-icon name="search" size="20px"/><input placeholder="搜索姓名" value="{{query}}" bindinput="search" focus="{{searchOpen}}" confirm-type="search" placeholder-class="input-placeholder" placeholder-style="font-size:15px;font-weight:400;color:#65736B"/></view>
+  <view class="people-grid"><button wx:for="{{visiblePeople}}" wx:key="id" class="person {{item.signed ? 'done' : ''}}" data-id="{{item.id}}" bindtap="selectPerson" disabled="{{item.signed || current.ended}}"><view class="person-copy"><view class="person-name">{{item.name}}</view><view class="person-state {{item.signed ? 'person-state-done' : ''}}"><ui-icon wx:if="{{item.signed}}" name="check-circle" tone="positive" size="16px"/><text>{{item.signed ? '已签到' : '待签'}}</text></view></view></button></view>
+  <view class="muted onsite-count">已签 {{current.signed}} / {{current.total}}</view><view class="footnote" wx:if="{{!visiblePeople.length}}">没有找到对应姓名，请联系管理者核对名单</view>
  </block>
  <block wx:elif="{{screen === 'signature'}}">
   <view class="row"><text class="muted">请本人签字</text><text class="small">第 {{current.round}} 轮</text></view><view class="signature-area"><text class="watermark">{{selectedPerson.name}}</text><canvas type="2d" id="signature" class="signature-canvas" disable-scroll="{{true}}" catchtouchstart="startStroke" catchtouchmove="moveStroke" catchtouchend="endStroke" catchtouchcancel="endStroke"/></view><view class="sign-caption {{error ? 'signature-error' : ''}}">{{error || (canvasReady ? '请在空白区域书写你的姓名' : '正在准备签字画布…')}}</view><view class="sign-actions"><button class="secondary" bindtap="clearSignature">清空重写</button><button class="primary" bindtap="submitSignature" loading="{{busy}}" disabled="{{!hasInk || !canvasReady || busy}}">确认签字</button></view>
@@ -47,7 +126,7 @@
   <scroll-view wx:if="{{current.type === 'multi'}}" class="round-tabs" scroll-x="{{true}}" show-scrollbar="{{false}}"><view class="round-tab-track"><button wx:for="{{roundTabs}}" wx:key="number" class="round-tab {{report.round === item.number ? 'selected' : ''}}" data-round="{{item.number}}" bindtap="changeReportRound" disabled="{{busy}}">{{item.label}}</button></view></scroll-view>
   <view class="card report-stats"><view class="stats"><view><text class="stat-number">{{report.total}}</text><text>{{report.round === 'all' ? '总人次' : '总人数'}}</text></view><view><text class="stat-number">{{report.signed}}</text><text>{{report.round === 'all' ? '签到人次' : '签到人数'}}</text></view><view><text class="stat-number">{{report.rate}}<text class="unit">%</text></text><text>{{report.round === 'all' ? '总签到率' : '签到率'}}</text></view></view></view>
   <view class="section-head"><text class="section-title">签到明细</text><button class="text-button" data-screen="pdf" bindtap="go" disabled="{{busy}}"><ui-icon name="download" size="18px"/>导出数据</button></view>
-  <view class="report-records"><view wx:for="{{reportPeople}}" wx:key="id" class="record report-record"><view class="record-copy">{{item.name}}</view><text wx:if="{{report.round === 'all'}}" class="small report-record-detail">已签：{{item.count}} 次　积 {{item.points}} 分</text><text wx:else class="small report-record-detail">{{item.signed ? item.time : '未签到'}}</text></view></view>
+  <view class="report-records"><view wx:for="{{reportPeople}}" wx:key="id" class="record report-record"><view class="record-copy">{{item.name}}</view><text wx:if="{{report.round === 'all'}}" class="small report-record-detail">已签：{{item.count}} 次　积 {{item.points}} 分</text><text wx:else class="small report-record-detail">{{item.signed ? item.time : '未签到'}}</text><button wx:if="{{current.owner && report.round !== 'all' && item.recordId}}" class="text-button danger-text" data-id="{{item.recordId}}" data-name="{{item.name}}" bindtap="revokeSignature" disabled="{{busy}}">撤销</button></view></view>
  </block>
  <block wx:elif="{{screen === 'collaborators'}}"><view class="intro"><view class="heading">协同管理</view><view class="muted">共享管理密码，邀请可信的协同管理者。</view></view><view class="card"><view class="label">管理密码</view><view class="code">{{current.code}}</view><button class="secondary" bindtap="copyCode"><ui-icon name="copy" size="18px"/>复制密码</button></view><view class="card collaborators-members"><view wx:for="{{current.members}}" wx:for-item="member" wx:key="userId" class="collaborator-row {{member.role === 'owner' ? 'creator-row' : ''}}"><view class="grow collaborator-copy"><view>{{member.name}}</view><text class="small">{{member.role === 'owner' ? '创建者' : '协同管理者'}}</text></view><button wx:if="{{current.owner && member.role !== 'owner'}}" class="text-button danger-text" data-id="{{member.userId}}" bindtap="removeMember">移除</button></view></view><button wx:if="{{current.owner}}" class="secondary" bindtap="rotateCode">更换管理密码</button><view class="notice">协同管理者可查看名单、签字记录与统计，并操作现场签到。更换密码不会移除已加入的管理者。</view><view wx:if="{{current.owner}}" class="collaborator-delete"><button class="secondary" bindtap="deleteCheckin" disabled="{{busy}}">清除本项目</button></view></block>
  <block wx:elif="{{screen === 'pdf'}}"><view class="intro"><view class="heading">导出预览</view><view class="muted">A4 签到统计表 · {{report.round === 'all' ? '总计' : '第 ' + report.round + ' 轮'}}</view></view><view class="pdf-paper"><view class="pdf-title">{{current.name}}</view><view class="small">签到统计表 · 已签 {{report.signed}} / {{report.total}} 人</view><view class="table-row table-head"><text>姓名</text><text>{{report.round === 'all' ? '已签次数' : '签到状态'}}</text><text>积分</text></view><view wx:for="{{reportPeople}}" wx:key="id" class="table-row"><text>{{item.name}}</text><text>{{report.round === 'all' ? item.count + ' 次' : (item.signed ? '已签到' : '未签到')}}</text><text>{{item.points}}</text></view><view class="footnote">慧共创 · 签到统计助手</view></view><view class="notice">{{report.round === 'all' ? '总计 PDF 包含人员的应签次数、已签次数与累计积分。' : 'PDF 包含所选轮次的姓名、签字笔迹、签到时间与积分。'}}请仅向有权限的人员分享。</view><button class="primary" bindtap="exportPdf" loading="{{busy}}" disabled="{{busy}}">导出并打开 PDF</button></block>
@@ -55,3 +134,14 @@
 </view>
 
 <view wx:if="{{insufficientPoints}}" class="points-mask"><view class="points-dialog" role="dialog" aria-label="可用点数不足"><view class="section-title">本次创建需消耗 {{price}} 个点数</view><view class="muted spacing">你的可用点数不足，请联系运营人员补充点数</view><button class="primary" open-type="contact" binderror="supportError">联系运营</button><button class="text-button" bindtap="closePointsPrompt">返回修改</button></view></view>
+
+<view wx:if="{{screen === 'people' && personEditor}}" class="assistant roster-overlay">
+ <view class="roster-sheet" role="dialog" aria-label="编辑人员">
+  <view class="row"><text class="section-title">编辑人员</text><button class="text-button" bindtap="closePersonEditor" disabled="{{busy}}">关闭</button></view>
+  <view wx:if="{{error}}" class="checkin-error" role="alert">{{error}}</view>
+  <input value="{{personEditor.name}}" bindinput="editPersonName" maxlength="40" aria-label="人员姓名" placeholder="输入姓名" disabled="{{busy}}"/>
+  <button class="primary" bindtap="savePerson" loading="{{busy}}" disabled="{{busy}}">保存</button>
+  <button wx:if="{{!current.ended && !personEditor.signed && current.total > 1}}" class="text-button danger-text roster-remove" bindtap="removePerson" disabled="{{busy}}">移除人员</button>
+  <view wx:elif="{{personEditor.signed && !current.ended}}" class="muted">本轮已签到。撤销本轮签到后可移除。</view>
+ </view>
+</view>

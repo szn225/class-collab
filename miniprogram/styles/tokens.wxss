@@ -5,6 +5,7 @@ page,.token-scope {
  --ui-line:#DDE3DA; --ui-line-soft:#EAEDE6;
  --ui-green:#245D50; --ui-green-soft:#F0F4E9; --ui-green-line:#CCD8C1;
  --ui-blue:#234D68; --ui-blue-soft:#EFF4F8; --ui-blue-line:#CEDDE8;
+ --ui-incentive:#71583D; --ui-incentive-soft:#F7F1E7; --ui-incentive-line:#E4D8C6;
  --ui-warn:#855C35; --ui-warn-soft:#F8F1E6; --ui-danger:#A33F32; --ui-danger-soft:#FCF0EC;
  --ui-radius:16px; --ui-control-radius:10px;
  --ui-meta:15px; --ui-body:16px; --ui-title:19px; --ui-heading:22px;

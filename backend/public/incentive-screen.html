@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>积分活动大屏 · 积分激励小管家</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:#070b15;color:#f3f2ef;font-family:system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;min-height:100vh}
+button{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible{outline:2px solid #eed9a4;outline-offset:4px}
+#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;max-width:1840px;min-height:100vh;margin:auto;padding:clamp(20px,4vh,46px) 3.2vw 24px;display:flex;flex-direction:column;justify-content:center;gap:20px}
+.header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.activity{min-width:0}
+.brand-line{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px}
+.brand{color:#b0a794;font-size:12px;letter-spacing:.18em}
+.brand:before{content:'◇';color:#e8c88a;margin-right:9px}
+.display-mode{font-size:11px;color:#a6a9b4;white-space:nowrap}
+.display-mode:not(:empty)::before{content:'·';margin-right:9px;color:#b0a794}
+h1{font-family:"Songti SC","Noto Serif CJK SC",serif;font-size:clamp(32px,4.6vw,64px);line-height:1.18;letter-spacing:.18em;margin:4px 0 0;font-weight:700;color:#f5e4bf;text-shadow:0 0 34px #dca54d3b;overflow-wrap:anywhere}
+#status{display:block;margin-top:6px;font-size:12px;letter-spacing:.08em;color:#a6a9b4}
+.rule{height:1px;background:linear-gradient(90deg,#bda16a55,#d7c39312 72%,#bda16a55)}
+.grid{
+ --columns:5;
+ display:grid;
+ grid-template-columns:repeat(var(--columns),minmax(0,1fr));
+ gap:clamp(9px,1.25vw,22px);
+}
+.tile{--c:#99e6e1;position:relative;text-align:left;border:1px solid #c1bfa72b;min-width:0;padding:0;overflow:hidden;border-radius:16px;background:#0e1520;isolation:isolate;display:flex;flex-direction:column}
+.art{position:relative;overflow:hidden;isolation:isolate;width:100%;aspect-ratio:414/575;background:radial-gradient(ellipse at 50% 60%,color-mix(in srgb,var(--c) 22%,#0b1320),#080d17 80%)}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%;animation:breathe 5.6s ease-in-out infinite;transform-origin:50% 58%}
+.tile:nth-child(2n) img{animation-delay:-1.7s}
+.tile:nth-child(3n) img{animation-delay:-3.2s}
+.art:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#02071280,transparent 24%,transparent 73%,#0e1520 100%);pointer-events:none}
+.art .glint{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,color-mix(in srgb,var(--c) 14%,transparent),transparent 70%);mix-blend-mode:screen;animation:shine 4s ease-in-out infinite;pointer-events:none;z-index:1}
+.top{position:absolute;top:12px;left:12px;right:12px;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:4px}
+.species{font-family:"Songti SC","Noto Serif CJK SC",serif;color:#fff5df;font-size:clamp(15px,1.6vw,24px);font-weight:700;letter-spacing:.12em;text-shadow:0 2px 8px #000}
+.stage{font-size:10px;border:1px solid color-mix(in srgb,var(--c) 43%,transparent);color:var(--c);padding:4px 7px;border-radius:20px;background:#080c16a6;white-space:nowrap}
+.info{width:100%;flex:1;padding:0 13px 15px;position:relative;z-index:2;background:linear-gradient(180deg,#0e1520,#0c121d)}
+.line{display:flex;align-items:end;justify-content:space-between;gap:4px}
+.name{font-size:clamp(13px,1.4vw,20px);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.points{flex:none;font-size:clamp(21px,2.4vw,34px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff}
+.points small{font-size:10px;color:#aab2be;margin-left:3px}
+.progress{display:flex;gap:4px;margin:13px 0 7px}
+.progress i{height:3px;flex:1;border-radius:3px;background:#ffffff16;overflow:hidden}
+.progress i b{height:100%;display:block;background:var(--c);box-shadow:0 0 8px var(--c);transition:width .45s}
+.next{display:flex;justify-content:space-between;gap:2px 4px;flex-wrap:wrap;color:#a2a9b5;font-size:10px}
+.next span{white-space:nowrap}
+.next span:first-child{color:var(--c)}
+.ctrl{border:1px solid #aab3c52f;border-radius:7px;background:#222c3b;padding:9px 12px;font-size:12px}
+.ctrl:hover{background:#344358}
+.ctrl.active{border-color:#eed9a4;color:#eed9a4}
+.gain{position:absolute;left:50%;top:50%;z-index:5;font-size:clamp(30px,4vw,55px);font-weight:800;text-shadow:0 0 9px #fff,0 0 24px var(--c);pointer-events:none;animation:gain 1.05s both}
+.tile.hit{animation:hit .8s ease-out}
+.tile.hit .art .glint{animation:charged .8s ease-out}
+.overlay{position:fixed;inset:0;z-index:9;display:none;place-items:center;background:#040814d9;pointer-events:none;overflow:hidden}
+.overlay.show{display:grid;animation:overlay 2.7s both}
+.portal{position:absolute;width:min(70vw,65vh);aspect-ratio:1;border:1px solid var(--burst);border-radius:50%;box-shadow:0 0 55px var(--burst),inset 0 0 50px var(--burst);animation:portal 2.6s both}
+.portal:after,.portal:before{content:'';position:absolute;border:1px dashed var(--burst);border-radius:50%;inset:9%;animation:spin 10s linear infinite}
+.portal:after{inset:-10%;animation-direction:reverse}
+.hero{position:relative;z-index:2;text-align:center}
+.hero img{height:min(51vh,470px);width:auto;max-width:75vw;object-fit:contain;border-radius:22px;box-shadow:0 0 60px color-mix(in srgb,var(--burst) 35%,transparent);animation:hero 2.7s both}
+.hero h2{font-family:"Songti SC","Noto Serif CJK SC",serif;font-size:clamp(25px,5vw,52px);letter-spacing:.2em;margin:8px 0;color:#fff1d5;text-shadow:0 0 25px var(--burst)}
+.hero p{font-size:15px;letter-spacing:.13em;margin:0;color:#eee}
+.flash{position:fixed;inset:0;z-index:11;pointer-events:none;background:radial-gradient(circle,#fff 0,var(--burst) 15%,transparent 65%);animation:flash .85s forwards}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:12;pointer-events:none}
+@keyframes breathe{0%,100%{transform:scale(1.015) translateY(0)}50%{transform:scale(1.045) translateY(-1.2%)}}
+@keyframes shine{50%{opacity:.3}0%,100%{opacity:.85}}
+@keyframes gain{0%{opacity:0;transform:translate(-50%,10px) scale(.65)}20%{opacity:1;transform:translate(-50%,-15px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-95px) scale(.9)}}
+@keyframes hit{28%{box-shadow:0 0 45px var(--c),inset 0 0 30px var(--c);border-color:var(--c)}}
+@keyframes charged{25%{background:var(--c);opacity:.65}100%{opacity:0}}
+@keyframes overlay{0%,100%{opacity:0}12%,85%{opacity:1}}
+@keyframes portal{0%{transform:scale(.35) rotate(0);opacity:0}25%{opacity:.65}100%{transform:scale(1.55) rotate(80deg);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes hero{0%{transform:scale(.75);filter:brightness(2.6)}22%{transform:scale(1);filter:brightness(1)}90%{transform:scale(1.03)}100%{transform:scale(1.07)}}
+@keyframes flash{0%{opacity:.85;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}
+@media(max-width:850px){
+main{padding:20px 14px;gap:14px}
+.grid{--columns:3}
+.art{aspect-ratio:414/540}
+.info{padding:0 9px 10px}
+.top{left:8px;right:8px;top:8px}
+.stage{font-size:9px;padding:3px 5px}}
+@media(max-width:500px){.grid{--columns:2}
+.art{aspect-ratio:414/530}
+.header{flex-wrap:wrap}
+.actions{margin-left:auto}
+.brand{font-size:11px;letter-spacing:.04em}
+.name{font-size:14px}
+.next{font-size:9px}
+.ctrl{padding:9px 10px}}
+
+body{background:radial-gradient(ellipse at 50% 40%,#18232e 0,#0a111e 60%,#050810 100%) fixed}
+.grid:empty{display:none}
+.actions{display:flex;align-items:center;gap:8px}
+.ctrl{min-height:36px}
+.overlay[hidden]{display:none}
+#empty{padding:24px 0;color:#a6a9b4;text-align:center}
+@media(max-width:500px){.ctrl{min-height:44px}
+.line{flex-wrap:wrap}
+.name{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}
+.overlay.show{opacity:1}}
+.points-mode #fx{display:none}
+.points-only{min-height:clamp(66px,9vh,96px);justify-content:center;padding:10px clamp(9px,1vw,18px);background:linear-gradient(180deg,#0e1520,#0c121d)}
+.points-only .line{align-items:center}
+.points-only .name{white-space:normal;overflow-wrap:anywhere}
+.points-only .points{color:#f5e4bf}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+ <header class="header">
+  <div class="activity">
+   <div class="brand-line"><span class="brand">慧共创 · 积分激励小管家</span><span id="display-mode" class="display-mode"></span></div>
+   <h1 id="title">积分活动大屏</h1>
+   <span id="status" role="status">正在连接…</span>
+  </div>
+  <div class="actions"><button class="ctrl" id="sound" type="button" aria-pressed="false" hidden>开启音效</button><button class="ctrl" id="fullscreen" type="button">全屏展示</button></div>
+ </header>
+ <div class="rule" aria-hidden="true"></div>
+ <p id="empty" hidden>暂无成员</p>
+ <section id="grid" class="grid" aria-label="成员积分"></section>
+</main>
+<div class="overlay" id="overlay" role="status" hidden>
+ <div class="portal"></div><div class="hero"><img id="hero-img" alt=""><h2 id="hero-title"></h2><p id="hero-text"></p></div>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<template id="member-card">
+ <article class="tile">
+  <div class="art"><img alt=""><div class="glint"></div><div class="top"><span class="species"></span><span class="stage"></span></div></div>
+  <div class="info">
+   <div class="line"><span class="name"></span><span class="points"><span></span><small>积分</small></span></div>
+   <div class="progress" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+   <div class="next"><span></span><span></span></div>
+  </div>
+ </article>
+</template>
+<template id="points-card">
+ <article class="tile points-only">
+  <div class="line"><span class="name"></span><span class="points"><span></span><small>积分</small></span></div>
+ </article>
+</template>
+<script src="/incentive-screen.js" defer></script>
+</body>
+</html>

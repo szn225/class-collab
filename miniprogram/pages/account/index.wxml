@@ -6,6 +6,7 @@
  <view wx:if="{{user}}" class="points-banner"><view class="points-highlight"><text class="sub">可用点数</text><text class="points-balance">{{user.balance >= 0 ? user.balance : '—'}}</text><text>点</text></view><button class="small-link" bindtap="openPoints">点数明细<ui-icon name="chevron-right" size="20px"/></button></view>
  <view wx:if="{{user.frozen > 0}}" class="sub frozen-note">冻结 {{user.frozen}} 点</view>
  <button class="menu-row" bindtap="openCheckins"><text>签到项目</text><view class="row-state"><text>{{checkinCount !== null ? checkinCount : summaryLoading ? '…' : '—'}}</text><ui-icon name="chevron-right" size="20px"/></view></button>
+ <button class="menu-row" bindtap="openIncentives"><text>积分活动</text><view class="row-state"><text>{{incentiveCount !== null ? incentiveCount : summaryLoading ? '…' : '—'}}</text><ui-icon name="chevron-right" size="20px"/></view></button>
  <button class="menu-row" bindtap="grades"><text>成绩记录</text><view class="row-state"><text>{{sync.count || 0}}</text><ui-icon name="chevron-right" size="20px"/></view></button>
  <button class="menu-row" bindtap="openSettings"><text>账号设置</text><ui-icon name="chevron-right" size="20px"/></button>
  <view class="account-footer"><button class="support-link" open-type="contact" binderror="supportError"><image class="support-avatar" src="/assets/redesign/support-avatar.png" mode="aspectFit" aria-hidden="true"/><text>客户服务</text></button><text>慧共创 · {{releaseVersion}}</text></view>

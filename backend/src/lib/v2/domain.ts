@@ -1,3 +1,5 @@
+import { executeIncentive, INCENTIVE_READS, incentiveProjectsFor, replayIncentive, syncCheckin } from './incentive'
+import { pointRuleDefaults, pointRule, toolPointActions } from './point-rules'
 import { executeCheckin, CHECKIN_READS } from './checkin'
 import { writingMessages } from './writing-input'
 import { layoutDefaults } from './layout'
@@ -31,14 +33,15 @@ export function execute(s:State,command:string,b:Row,c:Context):any {
  if(command==='auth.logout'||command==='admin.logout'){s.sessions=s.sessions.filter(x=>x.hash!==c.sessionHash);return {loggedOut:true}}
  if(command==='me')return userView(u)
  // Mutating requests are deduplicated in the same transaction as their effect.
- const readOnly=['account.summary','account.articles','me','activities.list','activity.get','invite.preview','members.list','materials.list','articles.list','article.get','tasks.get','points.list','service.capabilities',...ADMIN_READ_COMMANDS,...CHECKIN_READS]
+ const readOnly=['account.summary','account.articles','me','activities.list','activity.get','invite.preview','members.list','materials.list','articles.list','article.get','tasks.get','points.list','service.capabilities',...ADMIN_READ_COMMANDS,...CHECKIN_READS,...INCENTIVE_READS]
  const mutation=!readOnly.includes(command)
  let requestKey=''
- if(mutation){ensure(typeof b.requestId==='string'&&/^[a-zA-Z0-9_-]{12,100}$/.test(b.requestId),'缺少有效操作标识');requestKey=u.id+':'+command+':'+b.requestId;const old=s.requests.find(x=>x.key===requestKey);if(old){ensure(old.bodyHash===hash(JSON.stringify(b)),'重复请求参数不同',409);if(command.startsWith('checkin.')){ensure(!old.result?.deletedCheckinId,'签到项已清除',404,'CHECKIN_NOT_FOUND');if(command==='checkin.delete'&&old.result?.deleted){ensure(old.result.ownerId===u.id,'没有清除权限',403,'CHECKIN_FORBIDDEN');return old.result}}if(command.startsWith('checkin.')&&command!=='checkin.create'){const itemId=b.checkinId||old.result.id;const checkin=s.checkins?.find(x=>x.id===itemId);ensure(checkin?.members.some((m:Row)=>m.userId===u.id&&!m.removed),'没有签到管理权限',403,'CHECKIN_FORBIDDEN')}return old.result}}
+ if(mutation){ensure(typeof b.requestId==='string'&&/^[a-zA-Z0-9_-]{12,100}$/.test(b.requestId),'缺少有效操作标识');requestKey=u.id+':'+command+':'+b.requestId;const old=s.requests.find(x=>x.key===requestKey);if(old){ensure(old.bodyHash===hash(JSON.stringify(b)),'重复请求参数不同',409);if(command.startsWith('incentive.'))return replayIncentive(s,old.result,u);if(command.startsWith('checkin.')){ensure(!old.result?.revokedCheckinId,'该签到记录已撤销，请重新签到',409,'CHECKIN_SIGNED');ensure(!old.result?.deletedCheckinId,'签到项已清除',404,'CHECKIN_NOT_FOUND');if(command==='checkin.delete'&&old.result?.deleted){ensure(old.result.ownerId===u.id,'没有清除权限',403,'CHECKIN_FORBIDDEN');return old.result}}if(command.startsWith('checkin.')&&command!=='checkin.create'){const itemId=b.checkinId||old.result.id;const checkin=s.checkins?.find(x=>x.id===itemId);ensure(checkin?.members.some((m:Row)=>m.userId===u.id&&!m.removed),'没有签到管理权限',403,'CHECKIN_FORBIDDEN')}return old.result}}
  const run=():any=>{
- if(command.startsWith('checkin.'))return executeCheckin(s,command,b,u,now)
+ if(command.startsWith('incentive.'))return executeIncentive(s,command,b,u,now)
+ if(command.startsWith('checkin.')){const result=executeCheckin(s,command,b,u,now);if(mutation)syncCheckin(s,command,b,result,u,now);return result}
  if(admin)return adminCommand(s,command,b,c,u)
- if(command==='service.capabilities')return {checkin:true,checkinCreatePoints:2,checkinPdf:true,aiLayout:true,bundledGeneration:true,wholePointBilling:true,profileAvatar:true,automaticMemberReading:true,publicArticleReader:true,explicitMaterialSelection:true,configurableActivityImages:true,version:'2026-11-23.1'}
+ if(command==='service.capabilities')return {checkin:true,checkinCreatePoints:pointRule(s,'checkinCreate').price,incentive:true,checkinPdf:true,aiLayout:true,bundledGeneration:true,wholePointBilling:true,profileAvatar:true,automaticMemberReading:true,publicArticleReader:true,explicitMaterialSelection:true,configurableActivityImages:true,version:'2026-11-23.1'}
  if(command==='profile.avatar.prepare'){
   rate(s,'avatar:'+u.id,10,3600000,now)
   const size=Number(b.size);ensure(Number.isSafeInteger(size)&&size>0&&size<=1048576,'头像不能超过 1 MB');ensure(['image/jpeg','image/png','image/webp'].includes(b.mime),'仅支持 JPEG、PNG、WebP 头像')
@@ -62,7 +65,11 @@ export function execute(s:State,command:string,b:Row,c:Context):any {
   return userView(u)
  }
  if(command==='points.list')return {user:userView(u),items:s.ledger.filter(x=>x.userId===u.id).slice().reverse().slice(Number(b.offset)||0,(Number(b.offset)||0)+30)}
- if(command==='account.summary')return {user:userView(u),checkinCount:(s.checkins||[]).filter(a=>a.members.some((m:Row)=>m.userId===u.id&&!m.removed)).length}
+ if(command==='account.summary')return {
+  user:userView(u),
+  checkinCount:(s.checkins||[]).filter(a=>a.members.some((m:Row)=>m.userId===u.id&&!m.removed)).length,
+  incentiveCount:incentiveProjectsFor(s,u).length
+ }
  if(command==='account.articles')return s.activities.flatMap(a=>{const m=a.members.find((m:Row)=>m.userId===u.id&&!m.removed),v=m?a.versions.find((v:Row)=>v.id===a.finalId&&v.status==='final'):null;if(!m||!v)return [];return [{activityId:a.id,activityName:a.name,title:v.title,revision:v.revision,status:v.status}]}).reverse()
  if(command==='activities.list')return s.activities.filter(a=>a.members.some((m:Row)=>m.userId===u.id&&!m.removed)).map(a=>activityView(a,u.id,s)).reverse()
  if(command==='activity.create'){
@@ -204,14 +211,20 @@ function adminCommand(s:State,command:string,b:Row,c:Context,u:Row):any {
  }
  if(command==='admin.activity'){const a=s.activities.find(x=>x.id===b.activityId);ensure(a,'活动不存在');a.aiPaused=b.aiPaused===true;audit(s,u.id,command,a.id,reason(),now);return {updated:true}}
  if(command==='admin.configure'){
-  const why=reason();ensure(b.values&&typeof b.values==='object','配置参数无效');ensure(b.version===s.config.version,'配置已更新，请重新加载',409);const candidate:Row={...billingDefaults,...layoutDefaults,...imageDefaults,...s.config,...imageLimits(s)}
-  for(const k of Object.keys(candidate)){if(k==='version')continue;if(b.values[k]===undefined)continue;if(typeof candidate[k]==='boolean'){ensure(typeof b.values[k]==='boolean','配置类型无效');candidate[k]=b.values[k]}else{ensure(Number.isSafeInteger(b.values[k])&&b.values[k]>=0&&b.values[k]<=1000000000000,'配置数值无效');candidate[k]=b.values[k]}}
+  const why=reason();ensure(b.values&&typeof b.values==='object','配置参数无效');ensure(b.version===s.config.version,'配置已更新，请重新加载',409);const candidate:Row={...billingDefaults,...layoutDefaults,...imageDefaults,...pointRuleDefaults,...s.config,...imageLimits(s)}
+  for(const k of Object.keys(candidate)){if(k==='version')continue;if(b.values[k]===undefined)continue;if(k==='incentiveCreatePoints'&&b.values[k]===null){candidate[k]=null;continue}if(typeof candidate[k]==='boolean'){ensure(typeof b.values[k]==='boolean','配置类型无效');candidate[k]=b.values[k]}else{ensure(Number.isSafeInteger(b.values[k])&&b.values[k]>=0&&b.values[k]<=1000000000000,'配置数值无效');candidate[k]=b.values[k]}}
+  ensure(!candidate.incentiveCreateEnabled||Number.isSafeInteger(candidate.incentiveCreatePoints)&&candidate.incentiveCreatePoints>=0,'请先填写创建积分项点数');
   ensure(candidate.maxTaskImages>0&&candidate.maxTaskImages<=30&&candidate.maxMaterials>0&&candidate.maxMaterials<=5000&&candidate.maxActivities>0&&candidate.maxActivities<=1000,'容量参数超出支持范围');
   ensure(candidate.maxImages>0&&candidate.maxImages<=3&&candidate.maxActivityImages>0&&candidate.maxImageBytes>0&&candidate.maxImageBytes<=10485760&&candidate.maxText>0&&candidate.maxInput>0&&candidate.maxOutput>0&&candidate.maxOutput<=8000,'输入限额超出支持范围')
   ensure(!candidate.enabled||candidate.writingInputCentsPerMillion>0&&candidate.writingOutputCentsPerMillion>0&&(!candidate.visionEnabled||candidate.visionImageMaxCents>0&&candidate.visionInputCentsPerMillion>0&&candidate.visionOutputCentsPerMillion>0),'开启前请填写供应商价格及图片成本上限');
   ensure(candidate.layoutMaxOutput>=2000&&candidate.layoutMaxOutput<=20000,'排版输出 token 上限须为 2000 至 20000');
   ensure(!candidate.usageBillingEnabled||candidate.pointsPerYuan>0&&candidate.pointsPerYuan<=100000&&candidate.serviceMarkupBps>=10000&&candidate.serviceMarkupBps<=100000&&candidate.writingCacheInputCentsPerMillion<=candidate.writingInputCentsPerMillion,'动态计价兑换比例或服务倍率无效');
-  ensure(!candidate.enabled||candidate.confirmed&&candidate.dailyBudget>0&&candidate.taskReserveCents>0,'开启前请确认规则和成本预算');s.configHistory.push({config:structuredClone(s.config),reason:why,actor:u.id,at:now});candidate.version++;s.config=candidate;audit(s,u.id,command,String(candidate.version),why,now);return candidate
+  ensure(!candidate.enabled||candidate.confirmed&&candidate.dailyBudget>0&&candidate.taskReserveCents>0,'开启前请确认规则和成本预算');
+  for(const action of toolPointActions){
+   const keys=[`${action}Points`,`${action}Enabled`] as const;
+   if(keys.some(k=>(s.config[k]===undefined?pointRuleDefaults[k]:s.config[k])!==candidate[k]))(s.pointRuleChanges??={})[action]={actor:u.id,at:now};
+  }
+  s.configHistory.push({config:structuredClone(s.config),reason:why,actor:u.id,at:now});candidate.version++;s.config=candidate;audit(s,u.id,command,String(candidate.version),why,now);return candidate
  }
  if(command==='admin.resolve'){
   const t=s.tasks.find(x=>x.id===b.taskId);ensure(t&&t.stage==='review','任务不是待核实状态');const why=reason();ensure(['failed','delivered'].includes(b.outcome),'核实结果无效');if(b.outcome==='delivered')ensure(t.results?.body,'尚无可恢复结果，请先核对供应商记录');
