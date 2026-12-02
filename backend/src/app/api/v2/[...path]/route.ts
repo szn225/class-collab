@@ -1,4 +1,4 @@
-import { incentiveExport, incentiveScreen, INCENTIVE_READS } from '@/lib/v2/incentive'
+import { incentiveExport, incentiveProjectsFor, incentiveScreen, incentiveScreenProject, INCENTIVE_READS } from '@/lib/v2/incentive'
 import { executeLotteryScreen } from '@/lib/v2/checkin-lottery'
 import { CHECKIN_READS } from '@/lib/v2/checkin'
 import { publicArticle } from '@/lib/v2/public-article'
@@ -8,7 +8,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { executeGrades } from '@/lib/v2/grades'
 import { execute, authenticate } from '@/lib/v2/domain'
 import { AppError, ensure, token, hash, rate } from '@/lib/v2/model'
-import { readState, transaction } from '@/lib/v2/store'
+import { readIncentiveState, readState, transaction } from '@/lib/v2/store'
 import { wechatIdentity, privateHash, adminPassword, h5Identity } from '@/lib/v2/identity'
 import { listLegacy, readLegacy, bindLegacy } from '@/lib/v2/legacy'
 import { inviteQr } from '@/lib/v2/qrcode'
@@ -36,9 +36,10 @@ async function handle(request:NextRequest,{params}:{params:{path:string[]}}){
    const run=(s:Awaited<ReturnType<typeof readState>>)=>executeLotteryScreen(s,command,b,c.sessionHash,c.now)
    return response({ok:true,data:command==='checkin.screen.state'?run(await readState()):await transaction(run)})
   }
-  if(command==='incentive.screen.state')return response({ok:true,data:incentiveScreen(await readState(),b.secret)})
+  if(command==='incentive.screen.state')return response({ok:true,data:incentiveScreen(await readIncentiveState(s=>[incentiveScreenProject(s,b.secret)]),b.secret)})
+  const readPoints=()=>readIncentiveState(s=>incentiveProjectsFor(s,authenticate(s,c)).filter(a=>!b.projectId||a.id===b.projectId))
   if(command==='incentive.export'){
-   const state=await readState(),user=authenticate(state,c),data=incentiveExport(state,b.projectId,user)
+   const state=await readPoints(),user=authenticate(state,c),data=incentiveExport(state,b.projectId,user)
    const {incentiveXlsx}=await import('@/lib/v2/incentive-xlsx')
    return new NextResponse(new Uint8Array(incentiveXlsx(data.people,data.entries)),{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':"attachment; filename=points.xlsx; filename*=UTF-8''"+encodeURIComponent(data.name+'-积分记录.xlsx'),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
   }
@@ -81,7 +82,8 @@ async function handle(request:NextRequest,{params}:{params:{path:string[]}}){
    const s=await readState(),u=authenticate(s,c),f=s.uploads.find(x=>x.id===b.uploadId&&x.purpose==='avatar'&&x.userId===u.id&&!x.deleted&&x.expires>c.now);ensure(f,'头像凭证已失效，请重新选择',409,'AVATAR_EXPIRED');await verifyUpload(f.path,f.size,f.mime)
   }
   const reads=new Set(['account.summary','account.articles','me','activities.list','activity.get','members.list','materials.list','articles.list','article.get','tasks.get','points.list','service.capabilities',...ADMIN_READ_COMMANDS,...CHECKIN_READS,...INCENTIVE_READS]);
-  const data=reads.has(command)?execute(await readState(),command,b,c):await transaction(s=>execute(s,command,b,c))
+  const read=['incentive.get','incentive.records'].includes(command)||command==='incentive.list'&&b.metaOnly!==true?readPoints:readState
+  const data=reads.has(command)?execute(await read(),command,b,c):await transaction(s=>execute(s,command,b,c))
   if(command==='upload.prepare'||command==='profile.avatar.prepare')return response({ok:true,data:{...data,url:await uploadUrl(data.path)}})
   const profile=['auth.login','auth.h5Login','account.summary'].includes(command)?data.user:['me','profile.update'].includes(command)?data:command==='points.list'?data.user:null
   if(profile){const path=profile.avatarPath;delete profile.avatarPath;if(path){try{profile.avatarUrl=await signedImage(path,3600,3500);profile.avatarExpiresAt=Date.now()+3600000}catch{profile.avatarUrl='';profile.avatarExpiresAt=0}}}

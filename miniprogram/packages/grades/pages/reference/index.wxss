@@ -1,18 +1,6 @@
 @import "../../base.wxss";
 /* 参照库：录取线 / 指标生对照 / 规则要点 */
 
-.search {
-  gap: var(--space-2);
-  color: var(--muted);
-}
-/* 用类选择器而非后代标签选择器（`.search input`）：页面样式一旦被组件复用，
- * 标签选择器在自定义组件 wxss 里是非法的（门禁 §10.1）。 */
-.search .search-field {
-  font-family: var(--font-body);
-  font-size: var(--text-base);
-  font-weight: 400;
-}
-
 /* 我的位次联动说明 */
 .info-bar {
   display: flex;
@@ -248,10 +236,10 @@
 .segment{background:var(--data-subtle);border:0;padding:4px}.segment .seg-item.on{background:white;color:var(--data);box-shadow:none}.filter-toggle{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:15px;color:var(--data)}.card.flush{border:0;border-radius:0;background:transparent}.rows.pad-x{padding:0}.sch-row{padding:20px 0;border-color:var(--border)}.school-name{font-weight:500}.school-meta{gap:8px}.ph-meta{font-size:15px;color:#65736b}.school-side .chip{border:0}.card-foot{padding:12px 0}
 
 /* 2.3.1 — readable type hierarchy; keep layout flexible. */
-.school-name{font-size:16px;line-height:1.5;font-weight:600}.school-meta,.gap,.ph-meta{font-size:15px;line-height:1.5}.filter-toggle{font-size:16px;line-height:1.5;min-height:48px}.search .search-field{font-size:16px}.school-meta{row-gap:4px}.school-side{max-width:32%;gap:8px}.sch-row{gap:12px}.rule-no{font-size:16px;line-height:1.5;width:32px}.rule-detail{font-size:16px;line-height:1.7}.compete-k,.compete-note{font-size:16px;line-height:1.55}.compete-cap{font-size:15px;line-height:1.5}.target-bar{flex-wrap:wrap;min-height:48px;padding:8px 12px}.target-v{white-space:normal}.sort-row{row-gap:8px}
+.school-name{font-size:16px;line-height:1.5;font-weight:600}.school-meta,.gap,.ph-meta{font-size:15px;line-height:1.5}.filter-toggle{font-size:16px;line-height:1.5;min-height:48px}.school-meta{row-gap:4px}.school-side{max-width:32%;gap:8px}.sch-row{gap:12px}.rule-no{font-size:16px;line-height:1.5;width:32px}.rule-detail{font-size:16px;line-height:1.7}.compete-k,.compete-note{font-size:16px;line-height:1.55}.compete-cap{font-size:15px;line-height:1.5}.target-bar{flex-wrap:wrap;min-height:48px;padding:8px 12px}.target-v{white-space:normal}.sort-row{row-gap:8px}
 
 /* 2.3.2: targeted UI refinements. */
-.search-tools{display:flex;align-items:center;gap:12px}.search-tools>.search{flex:1;min-width:0}.search-tools>button.filter-toggle{display:flex;align-items:center;justify-content:center;flex:none;width:44px;max-width:none;height:44px;min-height:44px;padding:0;margin:0;background:transparent;border:0;color:#65736b;border-radius:10px}.filter-toggle::after{border:0}.search-tools>button.filter-toggle.active{background:var(--data-subtle);color:var(--data)}
+.search-tools{display:flex;align-items:center;gap:12px}.search-tools>.ui-search{flex:1;min-width:0}.search-tools>button.filter-toggle{display:flex;align-items:center;justify-content:center;flex:none;width:44px;max-width:none;height:44px;min-height:44px;padding:0;margin:0;background:transparent;border:0;color:#65736b;border-radius:10px}.filter-toggle::after{border:0}.search-tools>button.filter-toggle.active{background:var(--data-subtle);color:var(--data)}
 
 .filter-icon{display:block;width:22px;height:22px}
 

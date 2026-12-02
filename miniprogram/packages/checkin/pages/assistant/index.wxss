@@ -28,8 +28,6 @@ page{--checkin-accent:var(--ui-green);--checkin-soft:var(--ui-green-soft);--chec
 .assistant .primary,.assistant .secondary{min-width:0;max-width:none;width:100%;min-height:48px;padding:12px 16px;border-radius:10px;font-size:16px;margin:12px 0;border:1px solid transparent}
 .assistant .primary{background:var(--ui-green);border-color:var(--ui-green);color:var(--ui-surface)}
 .assistant .secondary{background:var(--ui-surface);color:var(--ui-green);border-color:var(--ui-line)}
-.assistant .type-tile{min-width:0;max-width:none;flex-direction:column;width:100%;padding:16px 6px;background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:10px;font-size:16px;margin:0;gap:6px;color:var(--ui-ink)}
-.assistant .type-tile.selected{border-color:var(--checkin-accent);background:var(--checkin-soft);box-shadow:none}
 .label{font-size:16px;font-weight:500;margin-bottom:8px}
 .spacing{margin-top:18px}
 .required{color:var(--ui-danger)}
@@ -39,7 +37,6 @@ textarea{height:140px;line-height:1.7}
 .description{height:90px}
 .detail-row{display:flex;justify-content:space-between;border-bottom:1px solid var(--ui-line-soft);padding:16px 0;gap:16px;font-size:15px}
 .notice{font-size:15px;line-height:1.7;color:var(--ui-warn);background:var(--ui-warn-soft);border:1px solid #E8DBC6;padding:12px;border-radius:10px;margin:18px 0}
-.assistant .password-input{font-size:20px;letter-spacing:4px;height:60px}
 .success-intro{text-align:center;padding:36px 0 28px}
 .success-intro ui-icon{display:inline-block}
 .code{font-size:32px;font-weight:600;letter-spacing:7px;text-align:center;color:var(--checkin-accent);padding:22px 0}
@@ -51,21 +48,11 @@ textarea{height:140px;line-height:1.7}
 .menu button{display:flex;width:100%;min-height:56px;border-bottom:1px solid var(--ui-line-soft);padding:18px 0;margin:0;background:none;font-size:16px;color:var(--ui-ink);border-radius:0;text-align:left;gap:12px}
 .menu button:last-child{border-bottom:0}
 .menu button>text:first-of-type{flex:1}
-.search{display:flex;align-items:center;gap:8px;background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:12px;padding-left:14px}
-.search input{border:0;background:none}
 .people-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
 .assistant .person{min-width:0;max-width:none;display:flex;justify-content:flex-start;gap:9px;padding:16px 10px;width:100%;margin:0;background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:12px;text-align:left;font-size:15px;color:var(--ui-ink)}
 .assistant .person[disabled]{opacity:1;color:var(--ui-ink);background:var(--ui-surface);border-color:var(--ui-line)}
 .assistant .person.done[disabled]{background:var(--ui-green-soft);border-color:var(--ui-green-line);color:var(--ui-ink)}
 .assistant .person.done{background:var(--ui-green-soft);border-color:var(--ui-green-line)}
-.paper-page{background:var(--ui-bg);max-width:none;display:flex;flex-direction:column;min-height:calc(100vh - 90px)}
-.signature-area{touch-action:none;background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:16px;overflow:hidden;position:relative;flex:none;height:55vh;min-height:260px;margin-top:16px;border-bottom:1px solid var(--ui-line-soft)}
-.watermark{position:absolute;top:38%;width:100%;text-align:center;font-size:70px;font-weight:600;color:#eae8e0;letter-spacing:8px;pointer-events:none}
-.signature-canvas{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1}
-.sign-caption{min-height:48px;text-align:center;font-size:15px;color:var(--ui-muted);padding:12px}
-.sign-actions{display:flex;gap:12px;align-items:stretch}
-.assistant .sign-actions .primary{flex:1;width:0;min-width:0}
-.assistant .sign-actions .secondary{width:120px;flex:none}
 .large{padding:90px 0 50px}
 .assistant .text-button{width:auto;min-width:44px;max-width:100%;background:none;margin:0;padding:8px 0;font-size:15px;color:var(--checkin-accent);min-height:44px}
 .record{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--ui-line-soft)}
@@ -83,8 +70,6 @@ textarea{height:140px;line-height:1.7}
 .intro{padding-top:30px}
 .heading{font-size:22px}
 .assistant .action-card{padding:24px;min-height:190px}
-.people-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-.signature-area{touch-action:none;min-height:55vh}
 }
 @media(max-width:350px){.assistant{padding-left:14px;padding-right:14px}
 .assistant .action-card{padding:16px 12px}
@@ -118,7 +103,7 @@ input::placeholder,textarea::placeholder{font-size:15px;color:var(--ui-muted);fo
 .detail-row{font-size:16px;align-items:flex-start}
 .detail-row>text{min-width:0;overflow-wrap:anywhere}
 .detail-row>text:last-child{text-align:right}
-.assistant .type-tile .small,.action-note,.assistant .person .small{font-weight:400}
+.action-note,.assistant .person .small{font-weight:400}
 .assistant .person{font-size:16px}
 .assistant .people-grid .person{min-height:100px;padding:16px 14px;align-items:center;justify-content:space-between;gap:8px}
 .person-copy{flex:1;min-width:0}
@@ -129,10 +114,8 @@ input::placeholder,textarea::placeholder{font-size:15px;color:var(--ui-muted);fo
 .record-marker{width:24px;flex:none;display:flex;align-items:center;justify-content:center}
 @media(max-width:350px){.assistant .people-grid .person{padding:14px 10px}.person-name{font-size:18px}}
 .record-copy>view:first-child{font-size:16px}
-.assistant .password-input{font-size:22px;font-weight:600}
 .code{letter-spacing:5px}
 .assistant .text-button{white-space:normal}
-.watermark{overflow-wrap:anywhere;font-size:clamp(32px,12vw,70px);padding:0 12px;letter-spacing:4px}
 
 /* 沿用最初签到原型：圆环 850ms、勾线延迟 580ms、文字延迟 870ms、光晕呼吸。 */
 .success-animation{position:relative;display:flex;align-items:center;justify-content:center;width:155px;height:155px;margin:0 auto 16px}
@@ -148,7 +131,6 @@ input::placeholder,textarea::placeholder{font-size:15px;color:var(--ui-muted);fo
 .assistant .primary[disabled]{opacity:.55;background:var(--ui-green);border-color:var(--ui-green);color:var(--ui-surface)}
 .assistant .secondary[disabled]{opacity:.55;background:var(--ui-surface);border-color:var(--ui-line);color:var(--ui-green)}
 
-.signature-error{color:var(--ui-danger)}
 
 /* 首页按确认原型排列：入口、三类筛选、列表或居中空状态。 */
 .assistant-home{padding-top:20px}
@@ -158,27 +140,20 @@ input::placeholder,textarea::placeholder{font-size:15px;color:var(--ui-muted);fo
 .assistant-home .home-tabs{margin:28px 0 18px;gap:8px}
 .assistant-home .home-empty{min-height:360px;min-height:calc(100vh - 400px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:36px 0}
 .empty-illustration{display:block;width:220px;max-width:75%;height:180px}
-.create-heading{font-size:19px;font-weight:600;margin:0 0 22px}
 .manage-intro{padding:0 0 24px}
 .manage-intro>.muted{margin-top:12px}
-.onsite-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
-.onsite-heading>.grow{min-width:0;overflow-wrap:anywhere}
-.assistant .onsite-search-toggle{display:flex;align-items:center;gap:8px;flex:none;width:auto;min-height:40px;margin:0;padding:8px 12px;background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:10px;font-size:15px;color:var(--ui-muted)}
-.onsite-search{margin-bottom:18px}
 .assistant-onsite .people-grid{margin-top:0;gap:12px}
 .assistant.assistant-onsite .people-grid .person{min-height:64px;padding:16px 14px}
 .assistant-onsite .person-copy{display:flex;align-items:center;gap:10px}
 .assistant-onsite .person-name{flex:1;min-width:0;font-size:18px}
 .assistant-onsite .person-state{flex:none;margin-top:0;white-space:nowrap;font-size:14px}
-.onsite-count{margin-top:22px;text-align:right}
 @media(max-width:350px){.assistant.assistant-onsite .people-grid .person{padding:14px 10px}.assistant-onsite .person-copy{gap:6px}.assistant-onsite .person-name{font-size:16px}}
 .assistant-roster{min-height:100vh;padding:12px 12px 32px;background:var(--ui-surface);box-sizing:border-box}
 .roster-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px 12px;border-bottom:1px solid var(--ui-line)}
 .roster-actions{display:flex;align-items:center;gap:8px;min-width:0}
 .roster-count{font-size:16px;font-weight:600;white-space:nowrap}
 .assistant .roster-add{display:flex;align-items:center;gap:4px;width:auto;min-height:44px;margin:0;padding:0 6px;background:var(--ui-surface-soft);border:0;border-radius:6px;color:var(--ui-ink);font-size:15px;white-space:nowrap}
-.roster-search{flex:0 1 132px;width:132px;min-width:72px;min-height:44px;padding:0 8px;border-radius:6px;box-sizing:border-box}
-.roster-search input{flex:1;min-width:0;height:42px;padding:0;font-size:15px}
+.roster-search{flex:0 1 136px;min-width:98px}
 .roster-list{padding:0 6px}
 .roster-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;min-height:72px;padding:8px 0 8px 6px;border-bottom:1px solid var(--ui-line-soft);box-sizing:border-box}
 .roster-person-name{font-size:17px;line-height:1.5;font-weight:600;overflow-wrap:anywhere}
@@ -203,12 +178,8 @@ input::placeholder,textarea::placeholder{font-size:15px;color:var(--ui-muted);fo
 .creator-row .collaborator-copy{display:flex;align-items:center;gap:12px}
 .creator-row .collaborator-copy>view{min-width:0;overflow-wrap:anywhere}
 .creator-row .small{flex:none}
-.collaborator-delete{margin-top:28px}
-.assistant .collaborator-delete .secondary{color:var(--ui-danger)}
-.create-types{margin-bottom:28px}
-.assistant .create-types .type-tile{min-height:96px;justify-content:center;gap:12px;padding:14px 6px}
-.create-types .type-title{font-size:19px;font-weight:600}
-.create-types .small{font-size:15px}
+.settings-delete{display:flex;justify-content:flex-end;margin-top:4px}
+.assistant .settings-delete .text-button{padding:0 4px;color:var(--ui-danger)}
 .create-fields{margin-bottom:22px}
 .create-fields .spacing{margin-top:24px}
 .create-fields .roster-input{height:240px}
@@ -247,3 +218,21 @@ input::placeholder,textarea::placeholder{font-size:15px;color:var(--ui-muted);fo
 .lottery-order{color:var(--ui-green);background:var(--ui-green-soft);border-radius:6px;text-align:center}
 .lottery-options{padding:0;margin:0}
 .lottery-save{text-align:center;margin-top:16px}
+
+
+.password-entry{padding-top:20px;max-width:520px;margin:0 auto}
+.password-entry .muted{margin:8px 0 26px}
+.password-entry .password-field{width:100%;min-height:52px;padding:0 16px;box-sizing:border-box;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-surface);font-size:16px}
+.password-entry .primary{margin-top:18px}
+
+.manage-title .muted{margin-top:6px}
+.manage-tools{display:flex;column-gap:clamp(18px,6vw,30px);row-gap:0;flex-wrap:wrap;margin:6px 0 8px}
+.assistant .manage-tools .text-button{display:flex;align-items:center;gap:5px;padding:0}
+.manage-stats{margin-bottom:14px;padding:12px 14px 6px}
+.manage-stats .stat-number{font-size:28px;line-height:1.25}
+.manage-stats .progress{margin:10px 0 2px}
+.manage-roster-toolbar{border:0;padding:0 0 14px}
+.manage-roster-toolbar .ui-search{margin-left:auto}
+.assistant .manage-add-person{gap:5px;text-align:left}
+.assistant .manage-add-person[disabled]{color:var(--ui-muted);opacity:.65;background:transparent}
+.settings-menu{margin-top:18px}

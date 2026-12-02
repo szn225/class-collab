@@ -36,12 +36,16 @@ const get = (s, projectId) => own(s, 'incentive.get', { projectId })
 const update = (s, projectId, action, fields) =>
   own(s, 'incentive.' + action, { projectId, revision: get(s, projectId).revision, ...fields })
 
-test('creation form opens while the home request is pending and only reads check-ins on demand', async () => {
-  let page, finishHome, finishImport
+test('creation loads check-ins on demand and shows a retryable success page before score management', async () => {
+  let page, finishHome, finishImport, copied, failFirstDetail = true
   const requests = []
   vm.runInNewContext(fs.readFileSync(require.resolve('../miniprogram/packages/incentive/pages/manager/index.js'), 'utf8'), {
     Page: definition => { page = definition },
-    wx: { pageScrollTo() {}, showModal: options => options.success({ confirm: true }) },
+    wx: {
+      pageScrollTo() {},
+      showModal: options => options.success({ confirm: true }),
+      setClipboardData: options => { copied = options.data }
+    },
     require: () => ({
       requestId: () => 'create_from_form',
       call(command, fields) {
@@ -59,8 +63,15 @@ test('creation form opens while the home request is pending and only reads check
           assert.equal(fields.checkinId, 'checkin')
           return { id: 'activity' }
         }
-        if (command === 'incentive.get') return {
-          id: fields.projectId, people: [{ id: 'person', name: '甲', score: 0 }], recordPeople: []
+        if (command === 'incentive.get') {
+          if (failFirstDetail) {
+            failFirstDetail = false
+            throw new Error('暂时无法读取密码')
+          }
+          return {
+            id: fields.projectId, name: '周末积分', code: '654321',
+            people: [{ id: 'person', name: '甲', score: 0 }], recordPeople: []
+          }
         }
         throw new Error('意外的请求：' + command)
       }
@@ -92,6 +103,16 @@ test('creation form opens while the home request is pending and only reads check
   assert.equal(page.data.selectedCheckin.roster, '甲\n乙')
   assert.equal(page.data.name, '周末积分')
   await page.create()
+  assert.equal(page.data.screen, 'created')
+  assert.equal(page.data.item, null)
+  assert.match(page.data.error, /读取密码/)
+  await page.retryCreated()
+  assert.equal(page.data.screen, 'created')
+  assert.equal(page.data.item.code, '654321')
+  assert.equal(requests.filter(command => command === 'incentive.create').length, 1)
+  page.copyCode()
+  assert.equal(copied, '654321')
+  page.go({ currentTarget: { dataset: { screen: 'score' } } })
   assert.equal(page.data.screen, 'score')
   assert.equal(page.data.people.length, 1)
 
@@ -108,7 +129,7 @@ test('creation form opens while the home request is pending and only reads check
 test('lightweight reads preserve access checks and fresh reads return full data', () => {
   const s = fixture()
   configure(s, 3)
-  const checkin = own(s, 'checkin.create', { name: '签到', type: 'single', names: ['甲'], points: 0, confirmPrice: 2 })
+  const checkin = own(s, 'checkin.create', { name: '签到', names: ['甲'], points: 0, confirmPrice: 2 })
   const project = own(s, 'incentive.create', { name: '积分', names: ['甲'], confirmPrice: 3 })
   const { items, ...meta } = own(s, 'incentive.list', {})
   assert.equal(items.length, 1)
@@ -170,7 +191,7 @@ test('creation requires a configured price and CAS retries charge only once', as
 test('creating with a manual roster stores members and charges once, and only owned check-ins are offered for import', () => {
   const s = fixture()
   configure(s, 3)
-  const checkin = own(s, 'checkin.create', { name: '签到名单', type: 'multi', names: ['甲', '乙'], points: 10, confirmPrice: 2 })
+  const checkin = own(s, 'checkin.create', { name: '签到名单', names: ['甲', '乙'], points: 10, confirmPrice: 2 })
   call(s, 'manager', 'checkin.join', { code: checkin.code })
   assert.deepEqual(own(s, 'incentive.checkins').map(x => [x.id, x.count]), [[checkin.id, 2]])
   assert.deepEqual(call(s, 'manager', 'incentive.checkins'), [])
@@ -212,7 +233,7 @@ test('deduction can go negative without stunting growth, and score adjustments p
 test('check-in association uses stable identities, ignores retired activity status, and honors unlink and revocation', () => {
   const s = fixture()
   configure(s, 0)
-  const c = own(s, 'checkin.create', { name: '签到', type: 'multi', names: ['预签到', '已同步', '旧活动签到', '待删除'], points: 10, confirmPrice: 2 })
+  const c = own(s, 'checkin.create', { name: '签到', names: ['预签到', '已同步', '旧活动签到', '待删除'], points: 10, confirmPrice: 2 })
   const info = () => own(s, 'checkin.get', { checkinId: c.id })
   const admin = (action, body) => own(s, action, { checkinId: c.id, revision: info().revision, ...body })
   const sign = (person, requestId) => own(s, 'checkin.sign', {
@@ -221,7 +242,7 @@ test('check-in association uses stable identities, ignores retired activity stat
   })
   sign(0, 'before_link_sign')
   const projectId = own(s, 'incentive.create', { name: '关联', confirmPrice: 0, checkinId: c.id }).id
-  assert.equal(get(s, projectId).people[0].score, 0)
+  assert.equal(get(s, projectId).people[0].score, 10)
   const signed = sign(1, 'once_linked_sign')
   assert.equal(sign(1, 'once_linked_sign').recordId, signed.recordId)
   assert.equal(get(s, projectId).people[1].score, 10)
@@ -243,9 +264,13 @@ test('check-in association uses stable identities, ignores retired activity stat
   sign(1, 'new_linked_sign')
   assert.equal(get(s, projectId).people[1].score, 10)
   update(s, projectId, 'unlink')
+  admin('checkin.status', { ended: true })
   admin('checkin.round')
   sign(1, 'after_unlink_sign')
   assert.equal(get(s, projectId).people[1].score, 10)
+  update(s, projectId, 'link', { checkinId: c.id })
+  assert.equal(get(s, projectId).people[1].score, 20)
+  assert.equal(own(s, 'incentive.records', { projectId, source: 'checkin' }).items.filter(e => !e.voidedBy).length, 4)
 })
 
 test('screen modes are opt-in, preserve balances and legacy links, and do not expose beasts in points mode', () => {

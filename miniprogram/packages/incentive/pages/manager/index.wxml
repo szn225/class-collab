@@ -32,7 +32,6 @@
  </block>
  <block wx:elif="{{screen === 'create'}}">
   <view class="create-activity">
-   <view class="create-heading">创建一个新的积分活动</view>
    <label class="create-name-label">
     <text class="create-label">积分活动名称 <text class="required" aria-hidden="true">*</text></text>
     <input value="{{name}}" data-key="name" bindinput="field" maxlength="40" placeholder="例如：AI 学习交流会" aria-label="积分活动名称，必填" disabled="{{busy || retry || importOpen}}"/>
@@ -53,19 +52,36 @@
    <button class="primary" bindtap="create" loading="{{busy}}" disabled="{{busy || retry || importOpen}}">确定创建</button>
   </view>
  </block>
- <block wx:elif="{{screen === 'join'}}">
-  <view class="join-intro"><view class="heading">凭密码进入</view><view class="muted">向创建者获取密码，加入积分协同管理。</view></view>
-  <view class="join-password-card">
-   <label><view class="join-label">管理密码</view><input class="join-password" value="{{code}}" data-key="code" bindinput="field" maxlength="6" type="number" placeholder="输入 6 位管理密码" placeholder-class="input-placeholder" placeholder-style="font-size:15px;font-weight:400;letter-spacing:0;color:#65736B" disabled="{{busy || retry}}"/></label>
-   <view class="muted join-hint">请向创建者索取当前有效密码。</view>
+ <block wx:elif="{{screen === 'created'}}">
+  <view class="created-intro">
+   <ui-icon name="check-circle" size="66px" tone="positive"/>
+   <view class="heading">积分活动已创建</view>
+   <view class="muted">{{item.name || name}}</view>
   </view>
-  <button class="primary" bindtap="join" loading="{{busy}}" disabled="{{busy || retry}}">进入积分活动</button>
-  <view class="join-notice">管理密码仅提供给可信的协同管理者。</view>
+  <view class="form created-password">
+   <view class="name">协同管理密码</view>
+   <block wx:if="{{item.code}}">
+    <view class="code">{{item.code}}</view>
+    <button class="secondary created-copy" bindtap="copyCode" disabled="{{busy}}"><ui-icon name="copy" size="18px"/>复制密码</button>
+    <view class="muted">将密码交给可信的协同管理者，可通过「凭密码进入」共同管理积分。</view>
+   </block>
+   <view wx:elif="{{busy}}" class="muted" role="status">正在读取协同管理密码…</view>
+   <button wx:else class="secondary" bindtap="retryCreated">重新读取密码</button>
+  </view>
+  <button class="primary" data-screen="score" bindtap="go" disabled="{{busy || !item}}">进入积分管理</button>
+ </block>
+ <block wx:elif="{{screen === 'join'}}">
+  <view class="password-entry">
+   <view class="heading">凭密码进入</view>
+   <view class="muted">向创建者获取管理密码，加入协同管理。</view>
+   <input class="password-field" type="number" value="{{code}}" data-key="code" bindinput="field" bindconfirm="join" confirm-type="go" maxlength="6" placeholder="输入管理密码" aria-label="6 位管理密码" disabled="{{busy || retry}}"/>
+   <button class="primary" bindtap="join" loading="{{busy}}" disabled="{{busy || retry}}">进入积分活动</button>
+  </view>
  </block>
  <block wx:elif="{{screen === 'score'}}">
   <view class="row score-intro">
    <view class="copy"><view class="heading">{{item.name}}</view><view class="muted">{{item.count}} 位成员</view></view>
-   <button class="link screen-entry" data-screen="screen" bindtap="go" disabled="{{busy || retry}}"><ui-icon name="share" size="16px"/><text>大屏展示</text></button>
+   <button class="ui-display-entry" data-screen="screen" bindtap="go" disabled="{{busy || retry}}"><ui-icon name="share" size="16px"/><text>大屏展示</text></button>
   </view>
   <view class="tools project-tools">
    <button data-screen="people" bindtap="go" disabled="{{busy || retry}}"><ui-icon name="members" size="18px"/><text>成员管理</text></button>
@@ -73,7 +89,7 @@
    <button wx:if="{{item.owner}}" data-screen="settings" bindtap="go" disabled="{{busy || retry}}"><ui-icon name="settings" size="18px"/><text>设置</text></button>
   </view>
   <view wx:if="{{item.count}}" class="row score-toolbar">
-   <view class="search-field compact-search"><input class="search" value="{{query}}" bindinput="search" placeholder="搜索" maxlength="40" aria-label="搜索成员姓名"/><button wx:if="{{query}}" class="link search-clear" bindtap="clearSearch" aria-label="清空搜索"><ui-icon name="close" size="16px"/></button><ui-icon wx:else name="search" size="19px"/></view>
+   <view class="ui-search compact-search"><input class="ui-search-input" confirm-type="search" placeholder-class="input-placeholder" value="{{query}}" bindinput="search" placeholder="搜索" maxlength="40" aria-label="搜索成员姓名"/><button wx:if="{{query}}" class="ui-search-clear" bindtap="clearSearch" aria-label="清空搜索"><ui-icon name="close" size="16px"/></button><ui-icon wx:else name="search" size="19px"/></view>
    <button class="link" bindtap="toggleBatch" disabled="{{busy || retry}}">{{batch ? '退出批量' : '批量记分'}}</button>
   </view>
   <view wx:if="{{batch}}" class="row batch-toolbar">
@@ -96,7 +112,7 @@
     <text class="name">{{item.count ? '共 ' + item.count + ' 人' : '共 0 人'}}</text>
     <button wx:if="{{!item.checkinId}}" class="link add-member" data-type="add" bindtap="addPeople" disabled="{{busy || retry}}"><ui-icon name="add" tone="accent" size="18px"/>增加成员</button>
    </view>
-   <view wx:if="{{item.count}}" class="search-field compact-search member-search"><input class="search" value="{{query}}" bindinput="search" placeholder="搜索" maxlength="40" aria-label="搜索成员姓名"/><button wx:if="{{query}}" class="link search-clear" bindtap="clearSearch" aria-label="清空搜索"><ui-icon name="close" size="16px"/></button><ui-icon wx:else name="search" size="19px"/></view>
+   <view wx:if="{{item.count}}" class="ui-search compact-search member-search"><input class="ui-search-input" confirm-type="search" placeholder-class="input-placeholder" value="{{query}}" bindinput="search" placeholder="搜索" maxlength="40" aria-label="搜索成员姓名"/><button wx:if="{{query}}" class="ui-search-clear" bindtap="clearSearch" aria-label="清空搜索"><ui-icon name="close" size="16px"/></button><ui-icon wx:else name="search" size="19px"/></view>
   </view>
   <view wx:if="{{item.checkinId}}" class="muted roster-source">名单来自「{{item.checkinName}}」，请在签到项维护。</view>
   <view wx:if="{{people.length}}" class="member-list roster-list">
@@ -204,7 +220,7 @@
    <text class="name">导入签到成员</text>
    <button class="link import-confirm" bindtap="confirmCheckinImport" loading="{{busy}}" disabled="{{busy}}">确定</button>
   </view>
-  <view class="muted import-note">导入我的签到项成员，签到积分自动同步</view>
+  <view class="muted import-note">导入签到成员和已有积分，后续签到自动同步</view>
   <view wx:if="{{error}}" class="error" role="alert">{{error}}</view>
   <picker-view class="import-picker" value="{{[importIndex]}}" bindchange="selectCheckinImport" indicator-class="import-indicator" aria-label="选择签到项">
    <picker-view-column>

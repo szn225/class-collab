@@ -92,6 +92,49 @@ function connect(s: State, a: Row, checkinId: unknown, u: Row) {
   ensure(!a.checkinId, '请先解除当前签到关联', 409)
   a.checkinId = checkin.id
   syncRoster(a, checkin)
+  importCheckinHistory(s, a, checkin)
+}
+
+function importCheckinHistory(s: State, activity: Row, checkin: Row) {
+  const imported = new Set(activity.entries.map((e: Row) => e.checkinRecord))
+  const people = new Map<string, Row>((activity.people as Row[]).filter(p => p.sourceProject === checkin.id)
+    .map(p => [p.sourcePerson, p]))
+  const users = new Map(s.users.map(user => [user.id, user.name]))
+  const history: Row[] = []
+  for (const round of checkin.rounds) {
+    for (const record of round.records) {
+      if (!(record.points > 0) || imported.has(record.id)) continue
+      let person = people.get(record.personId)
+      if (!person) {
+        person = { ...newPerson(record.name), removed: true, sourceProject: checkin.id, sourcePerson: record.personId }
+        activity.people.push(person)
+        people.set(record.personId, person)
+      }
+      history.push({
+        id: id(), personId: person.id, name: record.name, delta: record.points, source: 'checkin',
+        operator: users.get(record.operatorId) || '签到同步', operatorId: record.operatorId,
+        at: record.signedAt, reason: '第 ' + round.number + ' 轮签到', checkinRecord: record.id
+      })
+      imported.add(record.id)
+    }
+  }
+  if (history.length) activity.entries = [...history, ...activity.entries].sort((a, b) => a.at - b.at)
+  activity.checkinHistorySynced = checkin.id
+  return history.length > 0
+}
+
+export function repairCheckinHistory(s: State, activities: Row[]) {
+  const pending = activities.filter(a => a.checkinId && a.checkinHistorySynced !== a.checkinId)
+  if (!pending.length) return false
+  const checkins = new Map((s.checkins ?? []).map(checkin => [checkin.id, checkin]))
+  let changed = false
+  for (const activity of pending) {
+    const checkin = checkins.get(activity.checkinId)
+    if (!checkin) continue
+    if (importCheckinHistory(s, activity, checkin)) activity.revision++
+    changed = true
+  }
+  return changed
 }
 
 function ensureUniqueNames(names: string[], existing: string[] = []) {
@@ -132,7 +175,7 @@ export function syncCheckin(s: State, command: string, b: Row, result: Row, u: R
       const e = a.entries.find((e: Row) => e.checkinRecord === result.revokedRecordId)
       if (!e || e.voidedBy) continue
       reverse(a, e, u, now, '签到撤销')
-    } else continue
+    } else if (command !== 'checkin.settings') continue
     a.revision++
   }
 }
@@ -142,9 +185,14 @@ export function incentiveExport(s: State, projectId: unknown, u: Row) {
   return { name: a.name, people: scoreRows(a), entries: a.entries as Row[] }
 }
 
-export function incentiveScreen(s: State, secret: unknown) {
+export function incentiveScreenProject(s: State, secret: unknown) {
   const a = typeof secret === 'string' && secret.length === 43 && projects(s).find(a => a.screen?.secret === secret)
   ensure(a, '大屏地址已失效', 404)
+  return a
+}
+
+export function incentiveScreen(s: State, secret: unknown) {
+  const a = incentiveScreenProject(s, secret)
   const mode = screenMode(a)
   const people = scoreRows(a).map(p => ({
     id: p.id, name: p.name, score: p.score, earned: p.earned,

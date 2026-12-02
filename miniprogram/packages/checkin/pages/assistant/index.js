@@ -1,24 +1,24 @@
-const signature = require('../../utils/signature')
 const {pdfData,fileFailure} = require('../../utils/pdf')
 const {call,requestId,networkFailure}=require('../../../../utils/v2')
-const titles={home:'签到统计助手',create:'创建签到项',join:'凭密码进入',created:'创建成功',manage:'签到项管理',people:'人员名单',onsite:'现场签到',signature:'现场签字',signed:'签到成功',stats:'记录与统计',collaborators:'协同管理',pdf:'导出预览',lottery:'大屏与抽奖',lotterySettings:'抽奖设置'}
+const titles={home:'签到统计助手',create:'创建签到项',join:'凭密码进入',created:'创建成功',manage:'签到项管理',settings:'签到项设置',people:'人员名单',signed:'签到成功',stats:'签到统计',collaborators:'协同管理',pdf:'导出预览',lottery:'大屏与抽奖',lotterySettings:'抽奖设置'}
 const stamp=value=>value?new Date(value).toLocaleString('zh-CN',{hour12:false}):''
 const confirm=(title,content)=>new Promise(resolve=>wx.showModal({title,content,success:r=>resolve(r.confirm),fail:()=>resolve(false)}))
 const decorate=item=>({...item,date:stamp(item.firstSignedAt),people:(item.people||[]).map(p=>({...p,time:stamp(p.signedAt)}))})
+const tabsFor=rounds=>[{number:'all',label:'总计'},...rounds.slice().reverse().map(r=>({number:r.number,label:'第 '+r.number+' 轮'}))]
 const peopleFor=(people,query,prioritizePending=true)=>{const matches=people.filter(p=>p.name.includes(query.trim()));return prioritizePending?matches.filter(p=>!p.signed).concat(matches.filter(p=>p.signed)):matches}
 Page({
- data:{titles,screen:'home',filter:'all',items:[],createdCount:0,managedCount:0,current:null,form:{type:'single',name:'',names:'',points:'0'},password:'',query:'',searchOpen:false,visiblePeople:[],personEditor:null,selectedPerson:null,canvasReady:false,hasInk:false,totalPoints:0,draftNames:[],busy:false,loading:false,error:'',loggedIn:false,profileName:'',balance:0,price:2,insufficientPoints:false,namesPlaceholder:'每行一人姓名，重名请备注，例如：\n张晓\n李悦\n王晨\n张晓（行政部）',report:null,reportPeople:[],roundTabs:[],lottery:null,lotteryDraft:[],lotteryRoundIndex:0,lotteryTotal:0,lotteryLinkTools:false,lotteryHistoryOpen:false},
+ data:{titles,screen:'home',filter:'all',items:[],createdCount:0,managedCount:0,current:null,form:{name:'',names:'',points:'0'},settingsDraft:null,password:'',query:'',visiblePeople:[],personEditor:null,selectedPerson:null,totalPoints:0,draftNames:[],busy:false,loading:false,error:'',loggedIn:false,profileName:'',balance:0,price:2,insufficientPoints:false,namesPlaceholder:'每行一人姓名，重名请备注，例如：\n张晓\n李悦\n王晨\n张晓（行政部）',report:null,reportPeople:[],roundTabs:[],lottery:null,lotteryDraft:[],lotteryRoundIndex:0,lotteryTotal:0,lotteryLinkTools:false,lotteryHistoryOpen:false},
  onLoad(){this.history=[];this.alive=true;this.visible=true;this.epoch=0;this.session=getApp().globalData.sessionToken;this.setData({loggedIn:!!this.session});if(this.session){const user=getApp().globalData.userInfo;if(user)this.setData({profileName:user.name||'',balance:user.balance||0});this.refresh()}},
- onShow(){this.visible=true;const token=getApp().globalData.sessionToken;if(token!==this.session){this.onIdentityChanged();return}if(token&&this.data.screen!=='signature')this.refresh();if(this.data.screen==='signed')this.startSuccessAnimation();this.schedulePoll()},
- onHide(){this.visible=false;this.endStroke();clearTimeout(this.pollTimer);this.stopSuccessAnimation()},
- onUnload(){this.stopInkRenderer();this.alive=false;this.epoch++;clearTimeout(this.pollTimer);this.stopSuccessAnimation()},
- onIdentityChanged(){this.refreshing=false;this.epoch++;this.session=getApp().globalData.sessionToken;this.stopSuccessAnimation();clearTimeout(this.pollTimer);this.pendingCreate=null;this.pendingSign=null;this.pendingDelete=null;this.pendingLotteryEnable=null;this.pendingLotteryRotate=null;this.pendingLotterySave=null;this.stopInkRenderer();this.strokes=[];this.history=[];this.setData({screen:'home',lottery:null,lotteryDraft:[],lotteryLinkTools:false,lotteryHistoryOpen:false,insufficientPoints:false,items:[],createdCount:0,managedCount:0,current:null,report:null,reportPeople:[],visiblePeople:[],personEditor:null,selectedPerson:null,password:'',query:'',searchOpen:false,hasInk:false,busy:false,error:'',loading:false,loggedIn:!!this.session,profileName:'',balance:0,form:{type:'single',name:'',names:'',points:'0'}});if(this.session)this.refresh()},
+ onShow(){this.visible=true;const token=getApp().globalData.sessionToken;if(token!==this.session){this.onIdentityChanged();return}if(token)this.refresh();if(this.data.screen==='signed')this.startSuccessAnimation();this.schedulePoll()},
+ onHide(){this.visible=false;clearTimeout(this.pollTimer);this.stopSuccessAnimation()},
+ onUnload(){this.alive=false;this.epoch++;clearTimeout(this.pollTimer);this.stopSuccessAnimation()},
+ onIdentityChanged(){this.refreshing=false;this.epoch++;this.session=getApp().globalData.sessionToken;this.stopSuccessAnimation();clearTimeout(this.pollTimer);this.pendingCreate=null;this.pendingDelete=null;this.pendingLotteryEnable=null;this.pendingLotteryRotate=null;this.pendingLotterySave=null;this.history=[];this.setData({screen:'home',lottery:null,lotteryDraft:[],lotteryLinkTools:false,lotteryHistoryOpen:false,insufficientPoints:false,items:[],createdCount:0,managedCount:0,current:null,report:null,reportPeople:[],visiblePeople:[],personEditor:null,selectedPerson:null,password:'',query:'',busy:false,error:'',loading:false,loggedIn:!!this.session,profileName:'',balance:0,form:{name:'',names:'',points:'0'},settingsDraft:null});if(this.session)this.refresh()},
  login(){wx.navigateTo({url:'/pages/login/index'})},
- async run(fn){if(this.data.busy)return;const epoch=this.epoch;this.setData({busy:true,error:''});try{return await fn()}catch(e){if(this.alive&&epoch===this.epoch){this.setData({error:e.message||'操作未完成，请重试'});if(e.code==='BALANCE')this.setData({insufficientPoints:true,error:''});if(['CHECKIN_ROUND','CHECKIN_SIGNED','CHECKIN_ENDED'].includes(e.code)){this.pendingSign=null;this.strokes=[];this.history=['home','manage'];this.setData({screen:'onsite',hasInk:false});try{this.setCurrent(await call('checkin.get',{checkinId:this.data.current.id}))}catch{}}if(e.code==='CHECKIN_FORBIDDEN'||e.code==='CHECKIN_NOT_FOUND'){this.history=[];this.setData({screen:'home',current:null,report:null,reportPeople:[],visiblePeople:[],personEditor:null,selectedPerson:null});this.strokes=[]}}}finally{if(this.alive&&epoch===this.epoch){this.setData({busy:false});this.schedulePoll()}}},
+ async run(fn){if(this.data.busy)return;const epoch=this.epoch;this.setData({busy:true,error:''});try{return await fn()}catch(e){if(this.alive&&epoch===this.epoch){const message=this.data.screen==='settings'&&e.message==='未知的签到操作'?'当前后台尚未支持保存签到设置，请在后台更新后重试。':e.message;this.setData({error:message||'操作未完成，请重试'});if(e.code==='BALANCE')this.setData({insufficientPoints:true,error:''});if(e.code==='CHECKIN_FORBIDDEN'||e.code==='CHECKIN_NOT_FOUND'){this.history=[];this.setData({screen:'home',current:null,report:null,reportPeople:[],visiblePeople:[],personEditor:null,selectedPerson:null});this.strokes=[]}}}finally{if(this.alive&&epoch===this.epoch){this.setData({busy:false});this.schedulePoll()}}},
  async refresh(){
   if(!this.session||this.refreshing||this.data.loading||this.data.busy||this.data.personEditor)return;
   const screen=this.data.screen,target=this.data.current?.id,epoch=this.epoch,view=this.viewVersion||0;
-  if(!['home','manage','onsite','people','stats','collaborators','pdf','lottery','lotterySettings'].includes(screen))return;
+  if(!['home','manage','people','stats','collaborators','pdf','lottery','lotterySettings'].includes(screen))return;
   this.refreshing=true;this.setData({loading:screen==='home'&&!this.data.items.length&&!this.data.profileName,error:''});
   const current=()=>this.alive&&epoch===this.epoch&&view===(this.viewVersion||0)&&screen===this.data.screen;
   try{
@@ -28,14 +28,14 @@ Page({
     await Promise.all([listTask,userTask]);
    }else if(target&&['stats','pdf'].includes(screen)){await this.loadReport(this.data.report?.round)}
    else if(target&&['lottery','lotterySettings'].includes(screen)){await this.loadLottery(current)}
-   else if(target){const item=await call('checkin.get',{checkinId:target});if(current()&&this.data.current?.id===target)this.setCurrent(item)}
+   else if(target){const item=await call('checkin.get',{checkinId:target});if(current()&&this.data.current?.id===target&&item.revision>=this.data.current.revision)this.setCurrent(item)}
   }catch(e){if(current()){this.setData({error:e.message});if(e.code==='CHECKIN_FORBIDDEN'||e.code==='CHECKIN_NOT_FOUND'){this.history=[];this.setData({screen:'home',current:null,visiblePeople:[],report:null,reportPeople:[]})}}}
   finally{if(epoch===this.epoch&&this.alive){this.refreshing=false;this.setData({loading:false});this.schedulePoll()}}
  },
- schedulePoll(){clearTimeout(this.pollTimer);if(this.alive&&this.visible&&this.session&&['home','manage','onsite','people','stats','collaborators','lottery','lotterySettings'].includes(this.data.screen))this.pollTimer=setTimeout(()=>this.refresh(),10000)},
+ schedulePoll(){clearTimeout(this.pollTimer);if(this.alive&&this.visible&&this.session&&['home','manage','people','stats','collaborators','lottery','lotterySettings'].includes(this.data.screen))this.pollTimer=setTimeout(()=>this.refresh(),10000)},
  async onPullDownRefresh(){try{await this.refresh()}finally{wx.stopPullDownRefresh()}},
- navigate(screen){if(this.data.busy)return;this.stopSuccessAnimation();clearTimeout(this.pollTimer);this.viewVersion=(this.viewVersion||0)+1;this.reportRequest=(this.reportRequest||0)+1;this.history.push(this.data.screen);if(screen==='signature'){this.strokes=[];this.pendingSign=null;this.inkDistance=0;this.stopInkRenderer()}this.setData({screen,error:'',...(screen==='signature'?{hasInk:false,canvasReady:false}:{})},()=>{if(screen==='signature')this.prepareCanvas()});wx.pageScrollTo({scrollTop:0,duration:0});this.schedulePoll()},
- async go(e){if(this.data.busy||this.data.loading)return;const screen=e.currentTarget.dataset.screen;if(!this.session)return this.login();if(['create','join'].includes(screen)&&!this.data.profileName){this.toast('请先填写用于协同管理的显示姓名');return wx.navigateTo({url:'/pages/login/index?profile=1'})}this.navigate(screen);if(['onsite','people'].includes(screen)){this.setData({query:'',searchOpen:false});this.updatePeople('')}if(['onsite','people','manage','collaborators'].includes(screen))await this.run(async()=>this.setCurrent(await call('checkin.get',{checkinId:this.data.current.id})));if(['stats','pdf'].includes(screen))await this.run(()=>this.loadReport(screen==='pdf'?this.data.report?.round:undefined))},
+ navigate(screen){if(this.data.busy)return;this.stopSuccessAnimation();clearTimeout(this.pollTimer);this.viewVersion=(this.viewVersion||0)+1;this.reportRequest=(this.reportRequest||0)+1;this.history.push(this.data.screen);this.setData({screen,error:''});wx.pageScrollTo({scrollTop:0,duration:0});this.schedulePoll()},
+ async go(e){if(this.data.busy||this.data.loading)return;const screen=e.currentTarget.dataset.screen;if(!this.session)return this.login();if(['create','join'].includes(screen)&&!this.data.profileName){this.toast('请先填写用于协同管理的显示姓名');return wx.navigateTo({url:'/pages/login/index?profile=1'})}this.navigate(screen);if(['manage','people'].includes(screen)){this.setData({query:''});this.updatePeople('')}if(['people','manage','collaborators'].includes(screen))await this.run(async()=>this.setCurrent(await call('checkin.get',{checkinId:this.data.current.id})));if(['stats','pdf'].includes(screen))await this.run(()=>this.loadReport(screen==='pdf'?this.data.report?.round:undefined))},
  async openLottery(){
   if(this.data.busy||!this.data.current)return;
   this.setData({lottery:null,lotteryLinkTools:false,lotteryHistoryOpen:false});
@@ -152,13 +152,12 @@ Page({
    this.setData({lotteryLinkTools:false});this.toast('新链接已生成，请重新复制');
   });
  },
- async back(){if(this.data.busy)return;if(this.data.screen==='people'&&this.data.personEditor)return this.closePersonEditor();if(this.data.screen==='signature'&&this.data.hasInk&&!await confirm('退出签字？','退出后本次未提交的笔迹将清除。'))return;this.backNow()},
- backNow(){this.stopSuccessAnimation();if(this.history.length){this.viewVersion=(this.viewVersion||0)+1;this.reportRequest=(this.reportRequest||0)+1;this.stopInkRenderer();this.setData({screen:this.history.pop(),error:''});wx.pageScrollTo({scrollTop:0,duration:0});if(this.data.current&&this.data.screen!=='signature')this.refresh();return}wx.navigateBack({fail:()=>wx.reLaunch({url:'/pages/home/index'})})},
- async home(){if(this.data.busy)return;if(this.data.screen==='signature'&&this.data.hasInk&&!await confirm('返回首页？','本次未提交的笔迹将清除。'))return;this.stopSuccessAnimation();wx.reLaunch({url:'/pages/home/index'})},
+ async back(){if(this.data.busy)return;if(this.data.personEditor)return this.closePersonEditor();this.backNow()},
+ backNow(){this.stopSuccessAnimation();if(this.history.length){this.viewVersion=(this.viewVersion||0)+1;this.reportRequest=(this.reportRequest||0)+1;this.setData({screen:this.history.pop(),error:''});wx.pageScrollTo({scrollTop:0,duration:0});if(this.data.current)this.refresh();return}wx.navigateBack({fail:()=>wx.reLaunch({url:'/pages/home/index'})})},
+ async home(){if(this.data.busy)return;this.stopSuccessAnimation();wx.reLaunch({url:'/pages/home/index'})},
  filterItems(e){this.setData({filter:e.currentTarget.dataset.filter})},
  openItem(e){return this.run(async()=>{const item=await call('checkin.get',{checkinId:e.currentTarget.dataset.id});this.setCurrent(item);this.stopSuccessAnimation();this.history.push('home');this.setData({screen:'manage'})})},
- setCurrent(item){if(this.data.current?.id!==item.id)this.setData({report:null,reportPeople:[],totalPoints:0});const current=decorate(item);this.setData({current,visiblePeople:peopleFor(current.people,this.data.query,this.data.screen!=='people'),roundTabs:[{number:'all',label:'总计'},...current.rounds.slice().reverse().map(r=>({number:r.number,label:'第 '+r.number+' 轮'}))]})},
- setType(e){if(this.data.busy)return;this.pendingCreate=null;this.setData({'form.type':e.currentTarget.dataset.type})},
+ setCurrent(item){if(this.data.current?.id!==item.id)this.setData({report:null,reportPeople:[],totalPoints:0});const current=decorate(item);this.setData({current,visiblePeople:peopleFor(current.people,this.data.query,this.data.screen!=='people'),roundTabs:tabsFor(current.rounds)})},
  inputForm(e){this.pendingCreate=null;this.setData({['form.'+e.currentTarget.dataset.field]:e.detail.value})},
  async reviewCreate(){
   if(this.data.busy)return;
@@ -166,7 +165,7 @@ Page({
   if(!f.name.trim()||!names.length)return this.toast('请填写签到项名称和人员名单');
   if(names.length>500||names.some(n=>n.length>40))return this.toast('最多 500 人，每个姓名最多 40 字');
   if(new Set(names).size!==names.length)return this.toast('重名请加部门或编号区分');
-  if(f.type==='multi'&&(!/^\d+$/.test(f.points)||Number(f.points)>999))return this.toast('请输入 0–999 的整数积分');
+  if(!/^\d+$/.test(f.points)||Number(f.points)>999)return this.toast('请输入 0–999 的整数积分');
   this.setData({'form.name':f.name.trim(),draftNames:names});
   const token=getApp().globalData.sessionToken;
   return this.run(async()=>{
@@ -183,14 +182,25 @@ Page({
  },
  closePointsPrompt(){this.setData({insufficientPoints:false})},
  supportError(){this.toast('客服暂未接通，请稍后重试')},
- async performCreate(){const f=this.data.form;if(!this.pendingCreate)this.pendingCreate={id:requestId(),body:{name:f.name,names:this.data.draftNames,type:f.type,points:f.type==='multi'?Number(f.points):0,confirmPrice:this.data.price}};const op=this.pendingCreate;let item;try{item=await call('checkin.create',op.body,op.id)}catch(e){if(!e.uncertain&&e.status<500&&e.code!=='CONFLICT')this.pendingCreate=null;throw e}this.pendingCreate=null;this.setCurrent(item);this.history=['home'];this.setData({screen:'created',filter:'created',insufficientPoints:false,items:[decorate(item),...this.data.items.filter(i=>i.id!==item.id)],createdCount:this.data.items.filter(i=>i.role==='created'&&i.id!==item.id).length+1});try{const user=await call('me');this.setData({balance:user.balance})}catch{}},
+ async performCreate(){const f=this.data.form;if(!this.pendingCreate)this.pendingCreate={id:requestId(),body:{name:f.name,names:this.data.draftNames,points:Number(f.points),confirmPrice:this.data.price}};const op=this.pendingCreate;let item;try{item=await call('checkin.create',op.body,op.id)}catch(e){if(!e.uncertain&&e.status<500&&e.code!=='CONFLICT')this.pendingCreate=null;throw e}this.pendingCreate=null;this.setCurrent(item);this.history=['home'];this.setData({screen:'created',filter:'created',insufficientPoints:false,items:[decorate(item),...this.data.items.filter(i=>i.id!==item.id)],createdCount:this.data.items.filter(i=>i.role==='created'&&i.id!==item.id).length+1});try{const user=await call('me');this.setData({balance:user.balance})}catch{}},
  passwordInput(e){this.setData({password:e.detail.value.trim()})},
  joinCheckin(){if(!/^\d{6}$/.test(this.data.password))return this.toast('请输入 6 位管理密码');return this.run(async()=>{const item=await call('checkin.join',{code:this.data.password});this.setCurrent(item);this.history=['home'];this.setData({screen:'manage',password:''})})},
  copyCode(){wx.setClipboardData({data:this.data.current.code})},
  mutate(command,body={}){return this.run(async()=>{const current=this.data.current,epoch=this.epoch,item=await call(command,{checkinId:current.id,revision:current.revision,...body});if(!this.alive||epoch!==this.epoch||this.data.current?.id!==current.id)return;this.setCurrent(item);return item})},
- async toggleEnded(){const ended=!this.data.current.ended;if(await confirm(ended?'结束签到？':'重新开启签到？',ended?'结束后停止签字，已有记录仍保留。':'重新开启后可继续当前轮次签到。'))return this.mutate('checkin.status',{ended})},
+ async endRound(){
+  const {current}=this.data,epoch=this.epoch;
+  if(this.data.busy||!current?.owner||current.ended)return;
+  const pending=current.total-current.signed;
+  const sameRound=()=>this.alive&&this.epoch===epoch&&this.data.current?.id===current.id&&this.data.current.round===current.round;
+  if(pending>0&&!await confirm('结束第 '+current.round+' 轮签到？','还有 '+pending+' 人未签到，确定结束本轮签到吗？'))return;
+  if(!sameRound()||this.data.current.ended)return;
+  const ended=await this.mutate('checkin.status',{ended:true,revision:current.revision});
+  if(!ended?.ended||pending!==0||!sameRound()||!this.data.current.ended)return;
+  const startNext=await confirm('开启下一轮签到？','第 '+current.round+' 轮已结束，是否开启第 '+(current.round+1)+' 轮签到？');
+  if(startNext&&sameRound())return this.newRound();
+ },
  deleteCheckin(){
-  if(this.data.busy||this.data.screen!=='collaborators'||!this.data.current?.owner)return;
+  if(this.data.busy||this.data.screen!=='settings'||!this.data.current?.owner)return;
   const current=this.data.current,token=getApp().globalData.sessionToken;
   if(this.pendingDelete?.body.checkinId!==current.id)this.pendingDelete=null;
   return this.run(async()=>{
@@ -202,16 +212,50 @@ Page({
    }
    const op=this.pendingDelete;
    try{await call('checkin.delete',op.body,op.id)}catch(e){if(!e.uncertain)this.pendingDelete=null;throw e}
-   this.pendingDelete=null;this.pendingSign=null;this.epoch++;this.refreshing=false;this.stopInkRenderer();this.viewVersion=(this.viewVersion||0)+1;this.reportRequest=(this.reportRequest||0)+1;this.history=[];
+   this.pendingDelete=null;this.epoch++;this.refreshing=false;this.viewVersion=(this.viewVersion||0)+1;this.reportRequest=(this.reportRequest||0)+1;this.history=[];
    const items=this.data.items.filter(item=>item.id!==current.id);
-   this.setData({screen:'home',busy:false,loading:false,current:null,selectedPerson:null,visiblePeople:[],report:null,reportPeople:[],totalPoints:0,items,createdCount:items.filter(i=>i.role==='created').length,managedCount:items.filter(i=>i.role==='managed').length,error:''});
+   this.setData({screen:'home',busy:false,loading:false,current:null,settingsDraft:null,selectedPerson:null,visiblePeople:[],report:null,reportPeople:[],totalPoints:0,items,createdCount:items.filter(i=>i.role==='created').length,managedCount:items.filter(i=>i.role==='managed').length,error:''});
    wx.pageScrollTo({scrollTop:0,duration:0});this.toast('本项目已清除');this.schedulePoll();
   });
  },
- async newRound(){if(await confirm('开始下一轮？','本轮记录将完整保留，下一轮所有人员恢复待签到。'))return this.mutate('checkin.round')},
+ openSettings(){
+  if(this.data.busy||!this.data.current?.owner)return;
+  const {name,points,revision}=this.data.current;
+  this.setData({settingsDraft:{name,points:String(points??0),revision}});
+  this.navigate('settings');
+ },
+ inputSettings(e){this.setData({['settingsDraft.'+e.currentTarget.dataset.field]:e.detail.value})},
+ reloadSettings(){
+  if(this.data.screen!=='settings'||!this.data.current?.owner)return;
+  return this.run(async()=>{
+   const epoch=this.epoch,id=this.data.current.id,item=await call('checkin.get',{checkinId:id});
+   if(!this.alive||epoch!==this.epoch||this.data.current?.id!==id)return;
+   this.setCurrent(item);
+   const {name,points,revision}=item;
+   this.setData({settingsDraft:{name,points:String(points??0),revision}});
+  });
+ },
+ async saveSettings(){
+  if(this.data.busy||this.data.screen!=='settings'||!this.data.current?.owner)return;
+  const draft=this.data.settingsDraft,name=draft.name.trim();
+  if(!name)return this.toast('请填写签到主题');
+  if(!/^\d+$/.test(draft.points)||Number(draft.points)>999)return this.toast('请输入 0–999 的整数积分');
+  if(await this.mutate('checkin.settings',{name,points:Number(draft.points),revision:draft.revision})){
+   this.setData({settingsDraft:null});this.backNow();
+  }
+ },
+ newRound(){
+  const current=this.data.current;
+  if(this.data.busy||!current?.owner||!current.ended)return;
+  return this.mutate('checkin.round',{revision:current.revision});
+ },
  async rotateCode(){if(await confirm('更换管理密码？','原密码立即失效，已加入的管理者仍可访问；如需取消权限，请移除管理者。'))return this.mutate('checkin.code.rotate')},
  async removeMember(e){if(await confirm('移除协同管理者？','移除后该账号不能查看资料或继续签到。'))return this.mutate('checkin.member.remove',{userId:e.currentTarget.dataset.id})},
- addPerson(){if(this.data.busy)return;wx.showModal({title:'添加参与人员',editable:true,placeholderText:'输入姓名，重名时加部门或编号',success:r=>{if(r.confirm&&r.content?.trim())this.mutate('checkin.people.add',{names:[r.content.trim()]})}})},
+ addPerson(){
+  const {busy,current}=this.data;
+  if(busy||!current?.owner||current.ended)return;
+  this.setData({personEditor:{adding:true,name:''},error:''});
+ },
  editPerson(e){
   if(this.data.busy||!this.data.current?.owner)return;
   const person=this.data.current.people.find(p=>p.id===e.currentTarget.dataset.id);
@@ -224,6 +268,11 @@ Page({
   if(this.data.busy||!editor||!this.data.current?.owner)return;
   const name=editor.name.trim();
   if(!name)return this.setData({error:'请输入姓名'});
+  if(editor.adding){
+   if(this.data.current.ended)return this.setData({error:'请先开启下一轮签到'});
+   if(await this.mutate('checkin.people.add',{names:[name]}))this.closePersonEditor();
+   return;
+  }
   const person=this.data.current.people.find(p=>p.id===editor.id);
   if(!person)return this.setData({error:'人员已不在当前名单中'});
   if(await this.mutate('checkin.people.edit',{personId:person.id,name,note:person.note||''}))this.closePersonEditor();
@@ -248,68 +297,41 @@ Page({
   if(this.data.personEditor?.id!==person.id||this.data.current?.id!==current.id)return;
   if(await this.mutate('checkin.people.remove',{personId:person.id}))this.closePersonEditor();
  },
- toggleSearch(){if(this.data.screen!=='onsite')return;const searchOpen=!this.data.searchOpen;this.setData({searchOpen,...(!searchOpen?{query:''}:{})});if(!searchOpen){this.updatePeople('');if(wx.hideKeyboard)wx.hideKeyboard()}},
  search(e){this.setData({query:e.detail.value});this.updatePeople(e.detail.value)},
+ clearSearch(){this.setData({query:''});this.updatePeople('')},
  updatePeople(query){this.setData({visiblePeople:peopleFor(this.data.current.people,query,this.data.screen!=='people')})},
- selectPerson(e){if(this.data.busy||this.data.screen!=='onsite'||this.data.current.ended)return;const p=this.data.current.people.find(p=>p.id===e.currentTarget.dataset.id);if(!p||p.signed)return;this.setData({selectedPerson:p});this.navigate('signature')},
- onPageScroll(e){this.pageScrollTop=e.scrollTop||0},
- prepareCanvas(){
-  this.ctx=null;this.setData({canvasReady:false});
-  wx.createSelectorQuery().in(this).select('#signature').fields({node:true,size:true,rect:true}).selectViewport().scrollOffset().exec(result=>{
-   const rect=result&&result[0],scroll=result&&result[1];
-   if(this.data.screen!=='signature'||!this.alive)return;
-   if(!rect||!rect.node||rect.width<=0||rect.height<=0){this.setData({error:'签字画布未就绪，请点击清空重写重新加载'});return}
-   this.canvasSize={width:rect.width,height:rect.height};this.pageScrollTop=scroll?.scrollTop||0;
-   this.canvasRect={left:rect.left+(scroll?.scrollLeft||0),top:rect.top+this.pageScrollTop};
-   this.canvasNode=rect.node;const ratio=wx.getSystemInfoSync().pixelRatio||1;this.canvasNode.width=Math.round(rect.width*ratio);this.canvasNode.height=Math.round(rect.height*ratio);this.ctx=this.canvasNode.getContext('2d');this.ctx.scale(ratio,ratio);this.strokeActive=false;this.setData({canvasReady:true});
-  })
- },
- point(t){return signature.localPoint(t,this.canvasSize,this.canvasRect,this.pageScrollTop)},
- stopInkRenderer(){this.inkEpoch=(this.inkEpoch||0)+1;clearTimeout(this.inkTimer);this.inkTimer=null;this.inkQueue=[];this.inkDrawing=false;this.strokeActive=false},
- queueInk(from,to){
-  this.inkQueue=this.inkQueue||[];this.inkQueue.push([from,to]);
-  if(!this.inkTimer&&!this.inkDrawing)this.inkTimer=setTimeout(()=>this.flushInk(),16)
- },
- flushInk(){
-  this.inkTimer=null;
-  if(!this.ctx||this.inkDrawing||!this.inkQueue?.length||this.data.screen!=='signature')return;
-  const epoch=this.inkEpoch,segments=this.inkQueue.splice(0),size=this.canvasSize,ctx=this.ctx;this.inkDrawing=true;
-  ctx.strokeStyle='#263B37';ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.beginPath();for(const [a,b]of segments){ctx.moveTo(a[0]*size.width,a[1]*size.height);ctx.lineTo(b[0]*size.width,b[1]*size.height)}ctx.stroke();
-  if(epoch!==this.inkEpoch)return;this.inkDrawing=false;if(this.inkQueue.length)this.inkTimer=setTimeout(()=>this.flushInk(),16)
- },
- startStroke(e){
-  if(!this.ctx||!this.data.canvasReady||this.data.busy||!e.touches?.length)return;
-  const point=this.point(e.touches[0]);if(!point)return;
-  if(this.strokes?.length&&this.strokes[this.strokes.length-1].length===1)this.strokes.pop();
-  if((this.strokes||[]).length>=100)return this.toast('笔画较多，请清空后重新签字');
-  this.pendingSign=null;this.activeStroke=[point];this.strokes=this.strokes||[];this.strokes.push(this.activeStroke);this.strokeActive=true;
- },
- moveStroke(e){
-  if(!this.strokeActive||this.data.busy||!e.touches?.length)return;
-  const point=this.point(e.touches[0]);if(!point)return;const previous=this.activeStroke[this.activeStroke.length-1],size=this.canvasSize;
-  const distance=Math.hypot((point[0]-previous[0])*size.width,(point[1]-previous[1])*size.height);if(distance<.5)return;
-  this.activeStroke.push(point);this.queueInk(previous,point);this.inkDistance=(this.inkDistance||0)+distance;
-  if(!this.data.hasInk&&this.inkDistance>=6)this.setData({hasInk:true});
-  if(this.strokes.reduce((n,s)=>n+s.length,0)>=1800){this.strokes=signature.compact(this.strokes);this.activeStroke=this.strokes[this.strokes.length-1]}
- },
- endStroke(){this.strokeActive=false;clearTimeout(this.inkTimer);this.inkTimer=null;this.flushInk()},
- clearSignature(){
-  if(this.data.busy)return;this.stopInkRenderer();if(this.ctx){this.ctx.clearRect(0,0,this.canvasSize.width,this.canvasSize.height)}
-  this.strokes=[];this.pendingSign=null;this.inkDistance=0;this.setData({hasInk:false});if(!this.ctx)this.prepareCanvas()
- },
- submitSignature(){
-  if(this.data.busy||!this.data.hasInk)return;
-  const strokes=(this.strokes||[]).filter(s=>s.length>=2);
-  if(!this.canvasSize||signature.length(strokes,this.canvasSize)<6)return this.toast('请在签字区域完整书写姓名');
-  this.endStroke();
-  return this.run(async()=>{if(!this.pendingSign)this.pendingSign={id:requestId(),body:{checkinId:this.data.current.id,round:this.data.current.round,personId:this.data.selectedPerson.id,signatureRatio:this.canvasSize.width/this.canvasSize.height,strokes:JSON.parse(JSON.stringify(strokes))}};const op=this.pendingSign;const result=await call('checkin.sign',op.body,op.id);this.pendingSign=null;this.stopInkRenderer();this.setCurrent(result.item);this.history=['home','manage'];this.setData({screen:'signed',error:''},()=>this.startSuccessAnimation())})
+ selectPerson(e){
+  const {current,screen,busy}=this.data;
+  if(busy||this.openingSignature||screen!=='manage'||current.ended)return;
+  const person=current.people.find(p=>p.id===e.currentTarget.dataset.id);
+  if(!person||person.signed)return;
+  const epoch=this.epoch;
+  this.openingSignature=true;
+  wx.navigateTo({
+   url:'/packages/checkin/pages/signature/index',
+   events:{
+    signed:result=>{
+     if(!this.alive||this.epoch!==epoch||this.data.current?.id!==current.id)return;
+     this.setCurrent(result.item);
+     this.history=['home','manage'];
+     this.setData({screen:'signed',selectedPerson:person,error:''});
+    },
+    stale:async message=>{
+     if(!this.alive||this.epoch!==epoch||this.data.current?.id!==current.id)return;
+     await this.refresh();
+     if(this.alive&&this.epoch===epoch&&this.data.current?.id===current.id)this.setData({error:message});
+    }
+   },
+   success:r=>r.eventChannel.emit('start',{checkinId:current.id,round:current.round,personId:person.id,name:person.name}),
+   fail:()=>this.toast('签字页面打开失败，请重试'),
+   complete:()=>{this.openingSignature=false}
+  });
  },
  async loadReport(round){
-  const current=this.data.current,selected=round??(current.type==='multi'?'all':current.round),request=this.reportRequest=(this.reportRequest||0)+1,view=this.viewVersion||0;
+  const current=this.data.current,selected=round??(current.rounds.length>1?'all':current.round),request=this.reportRequest=(this.reportRequest||0)+1,view=this.viewVersion||0,epoch=this.epoch;
   const report=await call('checkin.report',{checkinId:current.id,round:selected});
-  if(this.data.current?.id!==current.id||request!==this.reportRequest||view!==(this.viewVersion||0))return;
-  if(report.rounds)this.setCurrent({...this.data.current,rounds:report.rounds,round:report.rounds[report.rounds.length-1]?.number||this.data.current.round});
+  if(!this.alive||this.epoch!==epoch||this.data.current?.id!==current.id||request!==this.reportRequest||view!==(this.viewVersion||0))return;
+  if(report.rounds)this.setData({roundTabs:tabsFor(report.rounds)});
   const people=report.people.map(p=>({id:p.id,name:p.name,initial:p.initial,signed:p.signed,signedAt:p.signedAt,recordId:p.recordId,points:p.points,count:p.count||0,time:stamp(p.signedAt)}));
   this.setData({report:{name:report.name,round:report.round,startedAt:report.startedAt,signed:report.signed,total:report.total,totalPoints:report.totalPoints,rate:report.total?Math.round(report.signed/report.total*100):0},reportPeople:people,totalPoints:report.totalPoints})
  },

@@ -46,15 +46,15 @@
       <view class="target-x" bindtap="onClearTarget">取消</view>
     </view>
 
-    <view class="search-tools"><view class="input search">
-      <ui-icon name="search" size="20px" />
+    <view class="search-tools"><view class="ui-search">
       <input
-        class="search-field"
+        class="ui-search-input"
         value="{{keyword}}"
         placeholder="搜索学校"
         bindinput="onSearchInput"
         confirm-type="search"
-       placeholder-class="input-placeholder" placeholder-style="font-size:15px;font-weight:400;color:#65736B"/>
+       placeholder-class="input-placeholder"/>
+      <ui-icon name="search" size="19px"/>
     </view>
 
     <button class="filter-toggle {{showFilters ? 'active' : ''}}" bindtap="onToggleFilters" aria-label="筛选与排序" aria-expanded="{{showFilters}}"><ui-icon name="filter" size="22px"/></button></view>
@@ -139,15 +139,15 @@
       <view class="note" wx:if="{{!mySchool}}">设置所在学校，查看对口名额与录取参照。</view>
     </view>
 
-    <view class="input search">
-      <ui-icon name="search" size="20px" />
+    <view class="ui-search">
       <input
-        class="search-field"
+        class="ui-search-input"
         value="{{indicatorKeyword}}"
         placeholder="搜索初中校名"
         bindinput="onIndicatorSearchInput"
         confirm-type="search"
-       placeholder-class="input-placeholder" placeholder-style="font-size:15px;font-weight:400;color:#65736B"/>
+       placeholder-class="input-placeholder"/>
+      <ui-icon name="search" size="19px"/>
     </view>
 
     <view class="card flush" wx:if="{{indicatorRows.length}}">

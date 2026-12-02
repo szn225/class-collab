@@ -1,5 +1,5 @@
 const { call, requestId, networkFailure } = require('../../../../utils/v2')
-const titles = { home: '积分激励小管家', create: '创建积分活动', join: '凭密码进入', score: '积分管理',
+const titles = { home: '积分激励小管家', create: '创建积分活动', created: '创建成功', join: '凭密码进入', score: '积分管理',
   people: '成员管理', records: '积分统计与记录', settings: '更多设置', managers: '协同管理', growth: '成长规则', screen: '大屏展示' }
 const screenModes = [
   { id: 'off', name: '不启用大屏', note: '只记录和管理积分' },
@@ -13,13 +13,13 @@ const homeEmpty = { all: '还没有任何积分活动', created: '还没有创�
 const sourceKeys = ['', 'add', 'deduct', 'checkin', 'reversal']
 const modal = options => new Promise(resolve => wx.showModal({ ...options, success: resolve, fail: () => resolve({ confirm: false }) }))
 const confirm = async (title, content) => (await modal({ title, content })).confirm
-const initial = () => ({ screen: 'home', item: null, items: [], visibleItems: [], filter: 'all', loggedIn: false, busy: false, loading: false, error: '',
+const initial = () => ({ screen: 'home', item: null, createdId: '', items: [], visibleItems: [], filter: 'all', loggedIn: false, busy: false, loading: false, error: '',
   checkins: [], checkinIndex: 0, name: '', roster: '', selectedCheckin: null, importOpen: false, importLoading: false, importIndex: 0, code: '', query: '', people: [], picked: {}, pickedCount: 0,
   batch: false, retry: false, editor: null, records: [], more: false, stats: false, filtersOpen: false,
   recordNames: ['全部成员'], recordPerson: 0, recordSource: 0, from: '', to: '', growth: [] })
 const filterProjects = (items, filter) => filter === 'all' ? items : items.filter(item => item.owner === (filter === 'created'))
 const formatTime = at => new Date(at + 8 * 3600000).toISOString().slice(0, 16).replace('T', ' ')
-const pausesPolling = screen => ['create', 'join', 'growth'].includes(screen)
+const pausesPolling = screen => ['create', 'created', 'join', 'growth'].includes(screen)
 
 Page({
   data: { ...initial(), titles, sources, homeTabs, homeEmpty, rosterPlaceholder, screenModes },
@@ -143,8 +143,8 @@ Page({
     if (this.pending) { this.setData({ error: '请先重试并确认上次操作结果' }); return }
     const { screen } = this.data
     if (screen === 'home') { wx.navigateBack({ fail: () => this.home() }); return }
-    if (['create', 'join', 'score'].includes(screen)) {
-      this.setData({ item: null }); this.transition('home'); return this.refresh()
+    if (['create', 'created', 'join', 'score'].includes(screen)) {
+      this.transition('home', { item: null, createdId: '' }); return this.refresh()
     }
     if (screen === 'growth') this.transition('screen')
     else if (screen === 'managers') this.transition('settings')
@@ -154,6 +154,10 @@ Page({
     const { screen } = e.currentTarget.dataset
     if (this.data.busy || this.pending) return
     if (!this.session) return this.login()
+    if (this.data.screen === 'created' && screen === 'score') {
+      if (this.data.item) this.transition('score', { createdId: '' })
+      return
+    }
     if (screen === 'create') {
       return this.transition('create', { name: '', roster: '', selectedCheckin: null, importOpen: false, importIndex: 0, checkins: [] })
     }
@@ -255,8 +259,16 @@ Page({
       if (info.balance < info.price) throw new Error('当前余额 ' + info.balance + ' 点，创建需要 ' + info.price + ' 点')
       if (!await confirm('创建积分项？', '本次使用 ' + info.price + ' 点，当前余额 ' + info.balance + ' 点。')) return
       const members = checkinId ? { checkinId } : { names }
-      await this.apply('incentive.create', { name, ...members, confirmPrice: info.price }, r => this.open(r.id, 'score'))
+      await this.apply('incentive.create', { name, ...members, confirmPrice: info.price }, ({ id }) => {
+        this.transition('created', { createdId: id, item: null, name })
+        return this.open(id, 'created')
+      })
     })
+  },
+  retryCreated() {
+    if (this.data.screen === 'created' && this.data.createdId) {
+      return this.run(() => this.open(this.data.createdId, 'created'))
+    }
   },
   join() {
     return this.run(async () => {
@@ -413,7 +425,7 @@ Page({
   linkSelected() {
     return this.run(async () => {
       const selected = this.data.checkins[this.data.checkinIndex]
-      if (!await confirm('关联 ' + selected.name + '？', '名单将切换为签到项名单。此前的积分仍可在历史明细中查看。')) return
+      if (!await confirm('关联 ' + selected.name + '？', '将导入该签到项的成员和已有签到积分。原积分记录仍可在历史明细中查看。')) return
       await this.change('link', { checkinId: selected.id }, () => this.setData({ editor: null }))
     })
   },

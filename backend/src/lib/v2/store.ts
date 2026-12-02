@@ -1,5 +1,6 @@
-import { State, initialState, AppError } from './model'
+import { State, initialState, AppError, type Row } from './model'
 import { measure } from './timing'
+import { repairCheckinHistory } from './incentive'
 // One small-team installation is an optimistic aggregate transaction. PostgreSQL CAS
 // serializes accounting, requests and task ownership across serverless instances.
 // No process-local or filesystem fallback exists in production.
@@ -21,7 +22,19 @@ export const database: Store = {
  async cas(revision,state) { return (await rpc('hui_commit',{ expected_revision:revision, next_state:state })) === true }
 }
 export async function transaction<T>(fn: (s:State)=>T, store:Store=database):Promise<T> {
- for(let attempt=0;attempt<8;attempt++) { const {revision,state}=await store.read();const result=fn(state);if(await store.cas(revision,state))return result }
+ for(let attempt=0;attempt<8;attempt++) {
+  const {revision,state}=await store.read(),result=fn(state)
+  // Existing activities already store their original roster and records in round 1.
+  for(const checkin of state.checkins??[])delete checkin.type
+  if(await store.cas(revision,state))return result
+ }
  throw new AppError('其他操作正在保存，请稍后重试',409,'CONFLICT')
 }
 export async function readState() { return (await database.read()).state }
+export async function readIncentiveState(select: (state:State)=>Row[]) {
+ for(let attempt=0;attempt<8;attempt++){
+  const {revision,state}=await database.read()
+  if(!repairCheckinHistory(state,select(state))||await database.cas(revision,state))return state
+ }
+ throw new AppError('积分正在同步，请稍后刷新',409,'CONFLICT')
+}

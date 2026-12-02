@@ -1,15 +1,14 @@
 // Coordinates are stored independently of the native canvas drawing queue.
 const finite = value => typeof value === 'number' && Number.isFinite(value)
-function localPoint(touch, size, documentRect, scrollTop = 0) {
+function localPoint(touch, size, viewportRect, scroll = {}) {
   if (!touch || !size || !(size.width > 0 && size.height > 0)) return null
   let x = touch.x, y = touch.y
-  if (!finite(x) || !finite(y)) {
-    if (!documentRect) return null
-    if (finite(touch.pageX) && finite(touch.pageY)) {
-      x = touch.pageX - documentRect.left; y = touch.pageY - documentRect.top
-    } else if (finite(touch.clientX) && finite(touch.clientY)) {
-      x = touch.clientX - documentRect.left; y = touch.clientY + scrollTop - documentRect.top
-    } else return null
+  if (viewportRect && finite(touch.clientX) && finite(touch.clientY)) {
+    x = touch.clientX - viewportRect.left
+    y = touch.clientY - viewportRect.top
+  } else if (viewportRect && finite(touch.pageX) && finite(touch.pageY)) {
+    x = touch.pageX - (scroll.scrollLeft || 0) - viewportRect.left
+    y = touch.pageY - (scroll.scrollTop || 0) - viewportRect.top
   }
   if (!finite(x) || !finite(y)) return null
   return [Math.round(Math.max(0, Math.min(1, x / size.width)) * 10000) / 10000,

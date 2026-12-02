@@ -62,7 +62,7 @@ test('paid screen links, lottery rules, concurrent draw, and recovery persist th
   }
 
   const project = await success('checkin.create', {
-    type: 'multi', name: '教师共创工作坊', points: 0, confirmPrice: 2, names: ['林知夏', '周予安', '陈星野', '许清言']
+    name: '教师共创工作坊', points: 0, confirmPrice: 2, names: ['林知夏', '周予安', '陈星野', '许清言']
   })
   const checkinId = project.id
   await success('checkin.join', { code: project.code }, 'manager')
@@ -74,7 +74,7 @@ test('paid screen links, lottery rules, concurrent draw, and recovery persist th
   assert.equal((await call('checkin.lottery.enable', { checkinId, confirmPrice: 3 }, 'manager')).status, 403)
   assert.equal((await call('checkin.lottery.enable', { checkinId, confirmPrice: 2 })).code, 'SCREEN_PRICE')
   const low = await success('checkin.create', {
-    type:'single', name:'余额不足', points:0, confirmPrice:2, names:['李老师']
+    name:'余额不足', points:0, confirmPrice:2, names:['李老师']
   }, 'low')
   assert.equal((await call('checkin.lottery.enable', { checkinId:low.id, confirmPrice:3 }, 'low')).code,'SCREEN_BALANCE')
   assert.equal((await call('checkin.lottery.link', { checkinId:low.id }, 'low')).code,'SCREEN_NOT_ENABLED')
@@ -85,7 +85,7 @@ test('paid screen links, lottery rules, concurrent draw, and recovery persist th
   assert.deepEqual(await success('checkin.lottery.link',{checkinId}),link)
   assert.equal((await call('checkin.lottery.link',{checkinId},'manager')).status,403)
   const other = await success('checkin.create', {
-    type:'single', name:'另一个活动', points:0, confirmPrice:2, names:['王老师']
+    name:'另一个活动', points:0, confirmPrice:2, names:['王老师']
   })
   await success('checkin.lottery.enable',{checkinId:other.id,confirmPrice:3})
   const otherLink = await success('checkin.lottery.link',{checkinId:other.id})
@@ -128,7 +128,8 @@ test('paid screen links, lottery rules, concurrent draw, and recovery persist th
   assert.equal(admin.items.find(item=>item.id===checkinId).awards[0].winners, undefined)
 
   const current = await success('checkin.get',{checkinId})
-  await success('checkin.round',{checkinId,revision:current.revision})
+  const ended = await success('checkin.status',{checkinId,revision:current.revision,ended:true})
+  await success('checkin.round',{checkinId,revision:ended.revision})
   const advanced = await success('checkin.screen.state',{},link.credential)
   assert.equal(advanced.display.round,2)
   assert.equal(advanced.display.signed,0)
