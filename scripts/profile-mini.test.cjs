@@ -2,16 +2,12 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),asse
 const src=f=>fs.readFileSync(path.resolve(__dirname,'../miniprogram',f),'utf8'),tick=()=>new Promise(r=>setImmediate(r))
 function setup(user={id:'A',name:'',profileSetupDone:false}){
  let definition,logged=false,failSave=false;const calls=[],storage=new Map(),app={globalData:{sessionToken:'',userInfo:null},setUserInfo(u){this.globalData.userInfo=u}},wx={canIUse:()=>false,getStorageSync:k=>storage.get(k)||'',setStorageSync:(k,v)=>storage.set(k,v),navigateBack(){calls.push({command:'back'})},reLaunch(o){calls.push({command:'relaunch',url:o.url})}}
- const auth={isLoggedIn:()=>logged,login:async()=>{logged=true;app.globalData.sessionToken='token-A';app.globalData.userInfo=user;return user},claimGradeSave:id=>calls.push({command:'claim',id})}
+ const auth={isLoggedIn:()=>logged,login:async()=>{logged=true;app.globalData.sessionToken='token-A';app.globalData.userInfo=user;return user}}
  const api={requestId:()=> 'fixture_'+Math.random().toString(36).slice(2),uploadAvatar:async photo=>{calls.push({command:'upload',photo});photo.uploadId='avatar-upload';return photo.uploadId},call:async(command,data,id)=>{calls.push({command,data,id});if(failSave)throw Error('响应丢失');return {...app.globalData.userInfo,...(data.name?{name:data.name}:{}),profileSetupDone:true,...(data.avatarUploadId?{avatarUrl:'https://fixture.invalid/avatar',hasAvatar:true,avatarExpiresAt:Date.now()+3600000}:{})}}}
- vm.runInNewContext(src('pages/login/index.js'),{Page:d=>definition=d,require:n=>n.endsWith('/auth')?auth:n.endsWith('/grades')?{refreshStudents:async()=>calls.push({command:'students'})}:api,getApp:()=>app,wx,Date,Math,Promise,setTimeout,clearTimeout})
+ vm.runInNewContext(src('pages/login/index.js'),{Page:d=>definition=d,require:n=>n.endsWith('/auth')?auth:api,getApp:()=>app,wx,Date,Math,Promise,setTimeout,clearTimeout})
  const p={...definition,data:structuredClone(definition.data),setData(d){Object.assign(this.data,d)}};p.onLoad({});p.data.consent=true
  return {p,app,calls,storage,wx,fail(v){failSave=v},signed(){logged=true;app.globalData.sessionToken='token-A';app.globalData.userInfo=user}}
 }
-test('new login offers optional profile in the same page; skip resumes held grade save without profile mutation',async()=>{
- const {p,calls,storage}=setup();p.data.saveId='held-grade';await p.login();assert.equal(p.data.profileStep,true);assert.ok(!calls.some(c=>c.command==='claim'))
- await p.skipProfile();assert.equal(storage.get('hui.profile.dismissed.A'),true);assert.equal(calls.map(c=>c.command).join(','),'claim,students,relaunch');assert.ok(calls.at(-1).url.endsWith('save=held-grade'))
-})
 test('avatar and nickname save persist to account; failed save retains selection and retries the same operation',async()=>{
  const {p,app,calls,fail}=setup();await p.login();p.chooseAvatar({detail:{avatarUrl:'/tmp/selected.png'}});p.nicknameInput({detail:{value:'微信昵称'}});fail(true);await p.saveProfile({detail:{value:{nickname:'微信昵称'}}});assert.equal(p.data.avatarPreview,'/tmp/selected.png');assert.equal(app.globalData.userInfo.name,'');assert.equal(p.data.busy,false)
  const first=calls.find(c=>c.command==='profile.update');fail(false);await p.saveProfile({detail:{value:{nickname:'微信昵称'}}});const saves=calls.filter(c=>c.command==='profile.update');assert.equal(saves[1].id,first.id);assert.equal(saves[1].data.avatarUploadId,'avatar-upload');assert.equal(app.globalData.userInfo.name,'微信昵称');assert.ok(app.globalData.userInfo.avatarUrl);assert.equal(calls.at(-1).command,'back')
@@ -32,7 +28,7 @@ test('avatar upload validates local bytes, retries an already-uploaded object, a
 })
 test('expired avatar refresh cannot put another account back into the home page',async()=>{
  let definition,resolve;const app={globalData:{sessionToken:'A',userInfo:{id:'A',hasAvatar:true,avatarUrl:'expired',avatarExpiresAt:1}},setUserInfo(u){this.globalData.userInfo=u}},pending=new Promise(r=>resolve=r)
- vm.runInNewContext(src('pages/home/index.js'),{Page:d=>definition=d,getApp:()=>app,Date,require:n=>n.endsWith('/grades')?{stopDemo(){},count:()=>0}:{call:()=>pending}})
+ vm.runInNewContext(src('pages/home/index.js'),{Page:d=>definition=d,getApp:()=>app,Date,require:()=>({call:()=>pending})})
  const p={...definition,data:structuredClone(definition.data),setData(d){Object.assign(this.data,d)}};p.refresh();app.globalData.sessionToken='B';app.globalData.userInfo={id:'B',name:'另一账号'};p.onIdentityChanged();resolve({id:'A',avatarUrl:'refreshed'});await tick();assert.equal(app.globalData.userInfo.id,'B');assert.equal(p.data.user.id,'B')
 })
 test('incomplete nickname-only accounts still see avatar setup instead of skipping it',async()=>{

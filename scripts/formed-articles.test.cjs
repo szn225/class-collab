@@ -1,9 +1,17 @@
-const fs=require('node:fs'),assert=require('node:assert/strict'),{test}=require('node:test');
-test('home and my page do not expose a regular co-creation entry',()=>{
- const homeTemplate=fs.readFileSync(require.resolve('../miniprogram/pages/home/index.wxml'),'utf8');
- const homeLogic=fs.readFileSync(require.resolve('../miniprogram/pages/home/index.js'),'utf8');
- const accountTemplate=fs.readFileSync(require.resolve('../miniprogram/pages/account/index.wxml'),'utf8');
- const accountLogic=fs.readFileSync(require.resolve('../miniprogram/pages/account/index.js'),'utf8');
- assert.doesNotMatch(homeTemplate,/活动文章共创|coCreate/);assert.doesNotMatch(homeLogic,/coCreate|activities\.list/);
- assert.doesNotMatch(accountTemplate,/共创文章|openArticles/);assert.doesNotMatch(accountLogic,/articleCount|openArticles/);
-});
+const fs=require('node:fs'),assert=require('node:assert/strict'),{test}=require('node:test')
+const read=file=>fs.readFileSync(require.resolve('../miniprogram/'+file),'utf8')
+
+test('registered layout pages honor visibility and expose the tool in developer previews',()=>{
+ const config=JSON.parse(read('app.json'))
+ assert.ok(config.pages.includes('pages/co-create/index'))
+ assert.ok(config.pages.includes('pages/shared-article/index'))
+ const home=read('pages/home/index.wxml'),account=read('pages/account/index.wxml')
+ assert.match(home,/wx:if="{{layoutPreview \|\| entries\.article\.visible}}"/)
+ assert.match(account,/wx:if="{{entries\.article\.visible}}"/)
+ assert.match(home,/entries\.article\.name \|\| 'AI排版管理'/)
+ assert.match(home,/entries\.article \? entries\.article\.description :/)
+ assert.match(home,/entries\.article\.description/)
+ assert.match(account,/entries\.article\.accountName/)
+ assert.match(account,/articleCount !== null/)
+ assert.doesNotMatch(account,/entries\.\w+\.description/)
+})

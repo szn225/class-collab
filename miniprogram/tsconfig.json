@@ -6,17 +6,14 @@
       "ES2020"
     ],
     "strict": true,
+    "allowJs": true,
     "noUnusedLocals": true,
     "skipLibCheck": true,
     "noEmit": true,
     "types": []
   },
   "include": [
-    "packages/grades/**/*.ts",
-    "typings/wechat/index.d.ts"
-  ],
-  "exclude": [
-    "packages/grades/miniprogram_npm",
-    "**/__tests__/**"
+    "**/*.js",
+    "**/*.ts"
   ]
 }

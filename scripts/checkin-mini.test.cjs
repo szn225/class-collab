@@ -2,9 +2,9 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 const ts=require('../backend/node_modules/typescript');require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,f);
 const {execute}=require('../backend/src/lib/v2/domain.ts'),{initialState,hash}=require('../backend/src/lib/v2/model.ts');
 process.env.AUTH_SECRET='checkin-mini-fixture-only-'.repeat(3)
-function setup(transport){let definition,n=0,loss='',lastReportRound;const s=initialState(),now=Date.now(),context={now,sessionHash:hash('owner')};execute(s,'auth.login',{}, {now,identity:'owner',sessionToken:'owner',source:'owner'});execute(s,'profile.update',{name:'陈老师',requestId:'profile_mini_test'},context);const app={globalData:{sessionToken:'owner'}};const requests=[];let calls=0;const call=async(command,body={},operation)=>{if(transport)return transport(command,body,operation);calls++;requests.push({command,body,operation});if(command==='checkin.report')lastReportRound=body.round;const result=execute(s,command,{requestId:operation||'mini_test_call_'+(++n),...body},context);if(loss===command){loss='';throw Object.assign(new Error('连接中断，结果未确认'),{uncertain:true})}return structuredClone(result)};const ctx=new Proxy({draw:(_,cb)=>cb?.()},{get:(target,key)=>target[key]||(()=>{})});const wx={showModal:o=>o.success({confirm:true}),pageScrollTo(){},showToast(){},navigateTo(o){app.navigation=o.url},createCanvasContext:()=>ctx};const loadPage=name=>{vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../miniprogram/packages/checkin/pages/'+name+'/index.js'),'utf8'),{Page:p=>definition=p,require:name=>name.includes('signature')?require('../miniprogram/packages/checkin/utils/signature'):name.includes('/pdf')?require('../miniprogram/packages/checkin/utils/pdf'):({call,requestId:()=>('mini_operation_'+(++n))}),wx,getApp:()=>app,setTimeout:()=>1,clearTimeout(){}});return definition};loadPage('assistant');const p={...definition,data:structuredClone(definition.data),alive:true,visible:true,epoch:0,history:[],session:'owner',strokes:[],canvasSize:{width:300,height:500}};p.setData=function(patch,cb){for(const [key,value]of Object.entries(patch)){const fields=key.split('.');if(fields.length===2)this.data[fields[0]][fields[1]]=value;else this.data[key]=value}cb?.()};p.data.loggedIn=true;p.data.form={name:'正式签到',description:'',names:'张晓\n李悦',pointsEnabled:true,points:'3'};p.data.draftNames=['张晓','李悦'];p.createCheckin=()=>p.run(()=>p.performCreate());const signaturePage=()=>{
+function setup(transport,timers={}){let definition,n=0,loss='',lastReportRound;const s=initialState(),now=Date.now(),context={now,sessionHash:hash('owner')};execute(s,'auth.login',{}, {now,identity:'owner',sessionToken:'owner',source:'owner'});execute(s,'profile.update',{name:'陈老师',requestId:'profile_mini_test'},context);const app={globalData:{sessionToken:'owner'}};const requests=[];let calls=0;const call=async(command,body={},operation)=>{if(transport)return transport(command,body,operation);calls++;requests.push({command,body,operation});if(command==='checkin.report')lastReportRound=body.round;const result=execute(s,command,{requestId:operation||'mini_test_call_'+(++n),...body},context);if(loss===command){loss='';throw Object.assign(new Error('连接中断，结果未确认'),{uncertain:true})}return structuredClone(result)};const ctx=new Proxy({draw:(_,cb)=>cb?.()},{get:(target,key)=>target[key]||(()=>{})});const wx={showModal:o=>o.success({confirm:true}),pageScrollTo(){},showToast(){},navigateTo(o){app.navigation=o.url;o.success?.({})},createCanvasContext:()=>ctx};const loadPage=name=>{vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../miniprogram/packages/checkin/pages/'+name+'/index.js'),'utf8'),{Page:p=>definition=p,require:name=>name.endsWith('/points-support')?require('../miniprogram/utils/points-support'):name.includes('screen-theme')?require('../miniprogram/utils/screen-theme'):name.includes('signature')?require('../miniprogram/packages/checkin/utils/signature'):name.includes('/pdf')?require('../miniprogram/packages/checkin/utils/pdf'):({call,requestId:()=>('mini_operation_'+(++n))}),wx,getApp:()=>app,setTimeout:()=>1,clearTimeout(){},...timers});return definition};loadPage('assistant');const p={...definition,data:structuredClone(definition.data),alive:true,visible:true,epoch:0,history:[],session:'owner',strokes:[],canvasSize:{width:300,height:500}};p.setData=function(patch,cb){for(const [key,value]of Object.entries(patch)){const fields=key.split('.');if(fields.length===2)this.data[fields[0]][fields[1]]=value;else this.data[key]=value}cb?.()};p.data.loggedIn=true;p.data.form={name:'正式签到',description:'',names:'张晓\n李悦',pointsEnabled:true,points:'3'};p.data.draftNames=['张晓','李悦'];p.createCheckin=()=>p.run(()=>p.performCreate());const signaturePage=()=>{
  const page=loadPage('signature');
- return {...page,data:structuredClone(page.data),alive:true,setData:p.setData,strokes:[],canvasSize:{width:300,height:500},
+ return {...page,data:structuredClone(page.data),alive:true,setData:p.setData,strokes:[],canvasSize:{width:300,height:500},inputRect:{left:0,top:0,width:300,height:500},
   channel:{emit(){}}
  };
 };
@@ -45,6 +45,42 @@ test('home list becomes usable while a slower profile read is still pending',asy
  assert.equal(f.p.data.items.length,1);assert.equal(f.p.data.loading,false);
  pending.me({name:'老师',balance:10});await loading;assert.equal(f.p.data.profileName,'老师');
 });
+test('home loads name, balance and activities in one request when the list includes the viewer',async()=>{
+ const commands=[],{p}=setup(async command=>{
+  commands.push(command);
+  return {price:2,viewer:{name:'老师',balance:10},items:[{id:'a',role:'created'}]};
+ });
+ await p.refresh();
+ assert.deepEqual(commands,['checkin.list']);
+ assert.equal(p.data.profileName,'老师');assert.equal(p.data.balance,10);assert.equal(p.data.items.length,1);
+});
+
+test('large check-in lists render 60 people first, with search covering the whole roster',()=>{
+ const {p}=setup(),people=Array.from({length:500},(_,i)=>({id:'p'+i,name:'姓名 '+String(i).padStart(3,'0')}))
+ p.setCurrent({id:'large',people,rounds:[{number:1}]})
+ assert.equal(p.data.visiblePeople.length,60)
+ assert.equal(p.data.morePeople,true)
+ p.showMorePeople()
+ assert.equal(p.data.visiblePeople.length,120)
+ p.setRosterQuery('499')
+ assert.deepEqual(Array.from(p.data.visiblePeople,person=>person.id),['p499'])
+ assert.equal(p.data.morePeople,false)
+})
+
+test('attendance reports retain full totals while rendering the roster in batches',async()=>{
+ const people=Array.from({length:500},(_,i)=>({id:'p'+i,name:'姓名 '+i,count:1,points:2}))
+ const {p}=setup(async()=>({name:'报表',round:'all',total:500,signed:500,totalPoints:1000,people}))
+ p.setCurrent({id:'large',people,rounds:[{number:1}]})
+ p.data.screen='stats'
+ await p.loadReport('all')
+ assert.equal(p.data.report.total,500)
+ assert.equal(p.data.report.totalPoints,1000)
+ assert.equal(p.data.reportPeople.length,60)
+ p.showMoreReportPeople()
+ assert.equal(p.data.reportPeople.length,120)
+ await p.loadReport('all')
+ assert.equal(p.data.reportPeople.length,120)
+})
 
 test('people views put pending names first after signing, refreshing and filtering without changing the original roster',async()=>{
  const {p,s}=setup();p.data.draftNames=['甲老师','乙老师','丙老师','丁老师'];await p.createCheckin();
@@ -176,7 +212,7 @@ test('a fully attended round closes before the only prompt and starts the next r
  }
 });
 test('insufficient points keep the form and offer native customer service without creating',async()=>{
- const {p,s,requests}=setup();p.data.screen='create';s.users[0].balance=1;await p.reviewCreate();assert.equal(p.data.insufficientPoints,true);assert.equal(p.data.screen,'create');assert.equal((s.checkins||[]).length,0);assert.ok(!requests.some(r=>r.command==='checkin.create'));assert.equal(p.data.form.name,'正式签到');
+ const {p,s,requests}=setup();p.data.screen='create';s.users[0].balance=1;await p.reviewCreate();assert.deepEqual(p.data.pointsNotice,{host:false,price:2,balance:1});assert.equal(p.data.screen,'create');assert.equal((s.checkins||[]).length,0);assert.ok(!requests.some(r=>r.command==='checkin.create'));assert.equal(p.data.form.name,'正式签到');
 });
 test('canceling creation costs nothing; uncertain creation retries its receipt with zero balance',async()=>{
  const a=setup();a.wx.showModal=o=>o.success({confirm:false});await a.p.reviewCreate();assert.equal((a.s.checkins||[]).length,0);
@@ -219,29 +255,34 @@ test('PDF export does not open private data after account changes while saving',
 
 test('missing display name opens profile setup; returning with a name unlocks creation',async()=>{const {p,app}=setup();await p.go({currentTarget:{dataset:{screen:'create'}}});assert.equal(app.navigation,'/pages/login/index?profile=1');assert.equal(p.data.screen,'home');await p.refresh();assert.equal(p.data.profileName,'陈老师');await p.go({currentTarget:{dataset:{screen:'create'}}});assert.equal(p.data.screen,'create')});
 
-test('handwriting accepts canvas and page coordinates, rejects non-finite touches and requires movement',()=>{
- const p=setup().signaturePage();p.ctx={};p.data.canvasReady=true;p.canvasRect={left:20,top:100};p.inkQueue=[];p.inkEpoch=0;
+test('handwriting accepts viewport and page coordinates, rejects non-finite touches and requires movement',()=>{
+ const p=setup().signaturePage();p.ctx={};p.data.canvasReady=true;p.inputRect={left:20,top:100,...p.canvasSize};p.inkQueue=[];p.inkEpoch=0;
  p.startStroke({touches:[{pageX:50,pageY:150}]});assert.equal(p.data.hasInk,false);
  p.moveStroke({touches:[{pageX:150,pageY:250}]});assert.equal(p.data.hasInk,true);assert.equal(p.strokes[0].length,2);
  assert.ok(p.strokes.flat().flat().every(Number.isFinite));assert.equal(p.point({x:NaN,y:NaN}),null);
  assert.equal(p.point({clientX:150,clientY:200})[1],.2);
- assert.deepEqual(p.point({x:800,y:20,clientX:170,clientY:350}),[.5,.5]);
+ assert.deepEqual(p.point({x:150,y:250,clientX:170,clientY:350}),[.5,.5]);
+ assert.deepEqual(p.point({x:150,y:250,clientX:190,clientY:420}),[.5667,.64]);
  p.canvasScroll={scrollLeft:10,scrollTop:40};
- assert.deepEqual(p.point({x:800,y:20,pageX:180,pageY:390}),[.5,.5]);
+ assert.deepEqual(p.point({pageX:180,pageY:390}),[.5,.5]);
 });
 test('signature resize ignores an outdated measurement and redraws at the new canvas dimensions',()=>{
- const {wx,signaturePage}=setup(),p=signaturePage(),measurements=[],drawn=[];
- const query={in(){return this},select(){return this},fields(){return this},selectViewport(){return this},scrollOffset(){return this},
+ const retries=[];
+ const {wx,signaturePage}=setup(undefined,{setTimeout:fn=>retries.push(fn)}),p=signaturePage(),measurements=[],drawn=[];
+ const query={in(){return this},select(){return this},fields(){return this},boundingClientRect(){return this},selectViewport(){return this},scrollOffset(){return this},
   exec(cb){measurements.push(cb)}};
  wx.createSelectorQuery=()=>query;
  wx.getWindowInfo=()=>({pixelRatio:2.5});
  p.strokes=[[[.2,.25],[.8,.75]]];
  p.drawInk=segments=>drawn.push(segments);
  p.onReady();p.onResize();
- const ctx={setTransform(...args){this.transform=args}};
+ const ctx={clearRect(){},setTransform(...args){this.transform=args}};
  const node={getContext:()=>ctx};
- measurements[1]([{node,width:701.2,height:240.8,left:40,top:70},{}]);
- measurements[0]([{node,width:320,height:500,left:0,top:0},{}]);
+ const rect={width:701.2,height:240.8,left:40,top:70};
+ measurements[1]([{node,...rect},rect,{}]);
+ retries.shift()();
+ measurements[2]([{node,...rect},rect,{}]);
+ measurements[0]([{node,width:320,height:500,left:0,top:0},{width:320,height:500,left:0,top:0},{}]);
  assert.equal(p.canvasSize.width,701.2);
  assert.equal(node.width,1753);
  assert.equal(node.height,602);
@@ -250,12 +291,63 @@ test('signature resize ignores an outdated measurement and redraws at the new ca
  assert.equal(drawn.length,1);
  assert.deepEqual(p.point({clientX:390.6,clientY:190.4}),[.5,.5]);
 });
+test('iPad view input ignores conflicting native canvas coordinates within the same stroke',()=>{
+ const p=setup().signaturePage()
+ p.ctx={beginPath(){},moveTo(){},lineTo(){},stroke(){}}
+ p.data.canvasReady=true
+ p.inputRect={left:20,top:70,...p.canvasSize}
+ p.canvasScroll={scrollTop:40}
+ p.startStroke({touches:[{identifier:1,x:293,y:417,clientX:50,clientY:170,pageX:50,pageY:210}]})
+ p.moveStroke({touches:[{identifier:1,clientX:80,clientY:220}]})
+ p.moveStroke({touches:[{identifier:1,pageX:110,pageY:310}]})
+ assert.deepEqual(Array.from(p.strokes[0]),[[.1,.2],[.2,.3],[.3,.4]])
+ p.endStroke()
+ p.startStroke({touches:[{identifier:2,x:60,y:120}]})
+ assert.equal(p.strokes.length,1)
+ const template=fs.readFileSync(path.join(__dirname,'../miniprogram/packages/checkin/pages/signature/index.wxml'),'utf8')
+ assert.doesNotMatch(template,/<canvas[^>]+catchtouch/)
+ assert.match(template,/<view id="signature-input"[^>]+catchtouchstart/)
+})
+
+test('writing waits for the iPad input and canvas to settle on the same geometry twice',()=>{
+ const retries=[]
+ const {wx,signaturePage}=setup(undefined,{setTimeout:fn=>retries.push(fn)}),p=signaturePage(),callbacks=[]
+ const query={in(){return this},select(){return this},fields(){return this},boundingClientRect(){return this},
+  selectViewport(){return this},scrollOffset(){return this},exec(fn){callbacks.push(fn)}}
+ wx.createSelectorQuery=()=>query
+ let screenTop=24
+ wx.getWindowInfo=()=>({windowWidth:1194,windowHeight:834,pixelRatio:2,screenTop})
+ const rect={width:1194,height:834,top:0,left:0},oldRect={...rect,top:60}
+ const canvas={getContext:()=>({setTransform(){},clearRect(){}})}
+ p.onReady()
+ callbacks[0]([{...rect,node:canvas},oldRect,{}])
+ retries.shift()()
+ callbacks[1]([{...oldRect,node:canvas},oldRect,{}])
+ assert.equal(p.data.canvasReady,false)
+ p.startStroke({touches:[{clientX:35,clientY:80}]})
+ assert.equal(p.strokes.length,0)
+ retries.shift()()
+ callbacks[2]([{...rect,node:canvas},rect,{}])
+ assert.equal(p.data.canvasReady,false)
+ retries.shift()()
+ callbacks[3]([{...rect,node:canvas},rect,{}])
+ assert.equal(p.data.canvasReady,true)
+ p.startStroke({touches:[{clientX:597,clientY:417}]})
+ assert.equal(p.strokes.length,1)
+ assert.deepEqual(p.strokes[0][0],[.5,.5])
+ p.endStroke()
+ screenTop=0
+ p.startStroke({touches:[{clientX:160,clientY:100}]})
+ assert.equal(p.data.canvasReady,false)
+ assert.equal(p.strokes.length,1)
+})
+
 test('each 2D ink segment starts at the previous point and clearing cancels queued segments',()=>{
  const p=setup().signaturePage(),commands=[];p.ctx={beginPath(){commands.push('begin')},moveTo(x,y){commands.push(['move',x,y])},lineTo(x,y){commands.push(['line',x,y])},stroke(){commands.push('stroke')},clearRect(){commands.push('clear')}};
  p.data.canvasReady=true;p.inkEpoch=0;p.inkQueue=[];
- p.startStroke({touches:[{x:30,y:50}]});p.moveStroke({touches:[{x:60,y:100}]});p.moveStroke({touches:[{x:90,y:150}]});p.endStroke();
+ p.startStroke({touches:[{clientX:30,clientY:50}]});p.moveStroke({touches:[{clientX:60,clientY:100}]});p.moveStroke({touches:[{clientX:90,clientY:150}]});p.endStroke();
  assert.deepEqual(commands.slice(0,5),['begin',['move',30,50],['line',60,100],['move',60,100],['line',90,150]]);
- p.startStroke({touches:[{x:20,y:30}]});p.moveStroke({touches:[{x:50,y:80}]});p.clearSignature();p.flushInk();assert.equal(commands[commands.length-1],'clear');assert.equal(p.data.hasInk,false);assert.equal(p.strokes.length,0);assert.equal(p.inkQueue.length,0);
+ p.startStroke({touches:[{clientX:20,clientY:30}]});p.moveStroke({touches:[{clientX:50,clientY:80}]});p.clearSignature();p.flushInk();assert.equal(commands[commands.length-1],'clear');assert.equal(p.data.hasInk,false);assert.equal(p.strokes.length,0);assert.equal(p.inkQueue.length,0);
 });
 
 test('single tap cannot submit; uncertain creation followed by refresh keeps the server balance',async()=>{
@@ -288,56 +380,175 @@ test('statistics never sends stored signature coordinates to the native view',as
  const {p}=setup(async()=>({name:'统计容量',round:1,people,total:40,signed:40,totalPoints:80,totals:[]}));p.data.current={id:'large',round:1,rounds:[{number:1}]};await p.loadReport();assert.equal(p.data.reportPeople.length,40);assert.ok(p.data.reportPeople.every(person=>!('strokes' in person)));assert.ok(Buffer.byteLength(JSON.stringify(p.data))<50000);
 });
 
-test('lottery settings save through the check-in page and retain the operation across a lost response',async()=>{
- const {p,s,requests,setLoss,wx}=setup();
+test('the free check-in display recovers first link creation after response loss',async()=>{
+ const {p,s,wx,app,setLoss}=setup();
+ app.globalData.baseUrl='https://example.invalid';
  await p.createCheckin();
  p.data.screen='manage';
- let prompts=0;
- wx.showModal=options=>{prompts++;assert.match(options.content,/3 点/);options.success({confirm:false});};
- await p.openLottery();
- assert.equal(p.data.screen,'lottery');
- assert.equal(prompts,0);
- assert.equal(p.data.lottery.enabled,false);
- assert.equal(p.data.lottery.displayTotal,2);
- p.openLotterySettings();
- assert.equal(p.data.screen,'lottery');
- await p.enableLottery();
- assert.equal(prompts,1);
- assert.equal(p.data.screen,'lottery');
- assert.equal(s.users[0].balance,10);
- assert.ok(!s.checkins[0].screenAccess);
- s.users[0].balance=2;
- wx.showModal=options=>{assert.equal(options.showCancel,false);assert.match(options.content,/还差 1 点/);};
- await p.enableLottery();
- assert.equal(p.data.screen,'lottery');
- assert.ok(!s.checkins[0].screenAccess);
- s.users[0].balance=10;
- wx.showModal=options=>{prompts++;options.success({confirm:true});};
+ await p.openDisplay();
+ assert.equal(p.data.display.ready,true);
+ assert.equal(p.data.display.enabled,false);
+ let copied;
+ wx.setClipboardData=options=>{copied=options.data};
+ wx.showModal=()=>{throw Error('Free links do not require a point confirmation')};
  setLoss('checkin.lottery.enable');
- await p.enableLottery();
- assert.equal(p.data.screen,'lottery');
- assert.equal(s.users[0].balance,7);
- await p.enableLottery();
+ await p.copyCheckinScreen();
+ assert.equal(copied,undefined);
+ assert.equal(s.users[0].balance,10);
+ await p.copyCheckinScreen();
+ assert.match(copied,/checkin-screen.html#host=/);
+ assert.equal(p.data.display.enabled,true);
+ assert.equal(s.users[0].balance,10);
+ assert.equal(s.checkins[0].lottery,undefined);
+});
+
+test('the check-in entry transfers the full roster once and opens the newly created draw',async()=>{
+ const {p,s,requests,setLoss,app,wx}=setup();
+ await p.createCheckin();
+ p.data.screen='manage';
+ p.openSettings();
+ assert.equal(p.data.screen,'settings');
+ p.setData({display:{displayRound:99}});
+ s.config.lotteryCreateEnabled=true;
+ s.config.lotteryCreatePoints=0;
+ wx.showModal=()=>{throw Error('A free activity must not require confirmation')};
+ setLoss('lottery.createFromCheckin');
+ await p.openIndependentLottery();
+ assert.match(p.data.error,/未确认/);
+ assert.equal(s.lotteries.length,1);
+ assert.equal(app.navigation,undefined);
+ await Promise.all([p.openIndependentLottery(),p.openIndependentLottery()]);
+ const item=s.lotteries[0];
+ assert.equal(item.source.scope,'all');
+ assert.equal(item.name,p.data.current.name);
+ assert.equal(item.people.length,2);
+ assert.equal(s.checkins[0].rounds[0].records.length,0);
+ assert.equal(s.lotteries.length,1);
+ assert.equal(app.navigation,'/packages/lottery/pages/manager/index?lotteryId='+item.id);
+ const creates=requests.filter(request=>request.command==='lottery.createFromCheckin');
+ assert.equal(creates.length,2);
+ assert.equal(creates[0].operation,creates[1].operation);
+ assert.equal(s.users[0].balance,10);
+});
+
+test('the check-in entry confirms paid creation and reopens an existing result if navigation fails',async()=>{
+ const {p,s,wx,app}=setup();
+ await p.createCheckin();
+ p.data.screen='manage';
+ p.openSettings();
+ assert.equal(p.data.screen,'settings');
+ p.setData({display:{displayRound:99}});
+ s.config.lotteryCreateEnabled=true;
+ s.config.lotteryCreatePoints=3;
+ let prompts=0;
+ wx.showModal=options=>{prompts++;assert.match(options.content,/2 人.*3 点/);options.success({confirm:prompts>1})};
+ await p.openIndependentLottery();
+ assert.equal(s.lotteries?.length??0,0);
+ wx.navigateTo=options=>options.fail();
+ await p.openIndependentLottery();
+ assert.equal(s.lotteries.length,1);
+ assert.match(p.data.error,/已创建/);
+ wx.navigateTo=options=>{app.navigation=options.url;options.success()};
+ await p.openIndependentLottery();
  assert.equal(prompts,2);
+ assert.equal(s.lotteries.length,1);
  assert.equal(s.users[0].balance,7);
- assert.equal(p.data.screen,'lottery');
- assert.equal(p.data.lottery.enabled,true);
- p.backNow();
- await p.openLottery();
+ assert.match(app.navigation,/lotteryId=/);
+ const firstNavigation=app.navigation;
+ s.config.lotteryCreateEnabled=false;
+ s.users[0].balance=0;
+ await p.openIndependentLottery();
+ assert.equal(app.navigation,firstNavigation);
  assert.equal(prompts,2);
- assert.equal(s.users[0].balance,7);
- p.openLotterySettings();
- p.lotteryAdd();
- p.lotteryField({currentTarget:{dataset:{index:0,field:'name'}},detail:{value:'一等奖'}});
- setLoss('checkin.lottery.save');
- await p.saveLottery();
- assert.equal(p.data.screen,'lotterySettings');
- assert.equal(s.checkins[0].lottery.awards.length,1);
- await p.saveLottery();
- assert.equal(p.data.screen,'lottery');
- assert.equal(p.data.lottery.totalPrizes,1);
- assert.equal(p.data.lottery.awards[0].name,'一等奖');
- const saves=requests.filter(r=>r.command==='checkin.lottery.save');
- assert.equal(saves.length,2);
- assert.equal(saves[0].operation,saves[1].operation);
+ assert.equal(s.lotteries.length,1);
+});
+
+test('collaborators see enabled screens and copy links with no link-management controls',async()=>{
+ const {p,s,wx,requests,app}=setup();
+ app.globalData.baseUrl='https://example.invalid';
+ await p.createCheckin();
+ p.data.screen='manage';
+ const project=p.data.current;
+ p.setCurrent({...project,owner:false,screenEnabled:false});
+ await p.openDisplay();
+ assert.equal(p.data.screen,'display');
+ assert.ok(requests.some(request=>request.command==='checkin.lottery.get'));
+ s.checkins[0].screenAccess={generation:'test-screen',hash:'fixture',paidAt:Date.now()};
+ p.setCurrent({...project,owner:false,screenEnabled:true});
+ await p.openDisplay();
+ assert.equal(p.data.screen,'display');
+ assert.equal(p.data.display.enabled,true);
+ let copied;
+ wx.setClipboardData=options=>{copied=options.data};
+ await p.copyCheckinScreen();
+ assert.match(copied,/checkin-screen.html#host=/);
+ await p.rotateCheckinScreen();
+ assert.ok(!requests.some(request=>request.command==='checkin.lottery.rotate'));
+ const template=fs.readFileSync(path.join(__dirname,'../miniprogram/packages/checkin/pages/assistant/index.wxml'),'utf8');
+ assert.match(template,/class="ui-display-entry"/);
+ assert.match(template,/owner="{{current.owner}}" busy="{{busy}}"/);
+});
+
+
+test('iPad canvas coordinates stay aligned across safe areas, scroll and high pixel densities',()=>{
+ const signature=require('../miniprogram/packages/checkin/utils/signature');
+ for(const size of [{width:1194,height:834},{width:1366,height:1024},{width:744,height:1133},{width:507,height:768}]){
+  const p=setup().signaturePage();p.canvasSize=size;p.inputRect={left:45,top:24,...size};p.canvasScroll={scrollTop:80};
+  assert.deepEqual(p.point({x:999,y:999,clientX:45+size.width*.5,clientY:24+size.height*.5}),[.5,.5]);
+  assert.deepEqual(signature.localPoint({clientX:45,clientY:24},p.inputRect),[0,0]);
+  assert.deepEqual(p.point({clientX:45+size.width*.5,clientY:24+size.height*.5}),[.5,.5]);
+  assert.deepEqual(p.point({pageX:45+size.width*.5,pageY:104+size.height*.5}),[.5,.5]);
+  assert.equal(signature.localPoint({clientX:1,clientY:2},{...size}),null);
+ }
+});
+
+test('signature remeasures after iPad layout settles and ignores measurements while hidden',()=>{
+ const retries=[];
+ const {wx,signaturePage}=setup(undefined,{setTimeout:fn=>retries.push(fn)}),p=signaturePage(),ticks=[],measurements=[];
+ wx.nextTick=fn=>ticks.push(fn);
+ const query={in(){return this},select(){return this},fields(){return this},boundingClientRect(){return this},selectViewport(){return this},scrollOffset(){return this},exec(fn){measurements.push(fn)}};
+ wx.createSelectorQuery=()=>query;
+ wx.getWindowInfo=()=>({pixelRatio:2});
+ const ctx={setTransform(...values){this.values=values},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}};
+ const node={getContext:()=>ctx};
+ const result=rect=>[{node,...rect},rect,{}];
+ const wide={width:1194,height:834,left:0,top:0},narrow={width:507,height:768,left:0,top:24};
+ p.onReady();
+ assert.equal(measurements.length,0);
+ p.onResize();ticks[0]();ticks[1]();
+ assert.equal(measurements.length,1);
+ measurements[0](result(wide));
+ retries.shift()();
+ measurements[1](result(wide));
+ assert.equal(node.width,2388);
+ assert.equal(node.height,1668);
+ p.strokes=[[[.1,.2],[.3,.4]]];p.data.hasInk=true;
+ p.onHide();p.onShow();ticks.at(-1)();
+ p.onHide();
+ measurements[2](result(narrow));
+ assert.equal(p.data.canvasReady,false);
+ p.onShow();ticks.at(-1)();
+ measurements[3](result(narrow));
+ retries.shift()();
+ measurements[4](result(narrow));
+ assert.equal(node.width,1014);
+ assert.equal(node.height,1536);
+ assert.deepEqual(ctx.values,[2,0,0,2,0,0]);
+ assert.equal(p.data.hasInk,true);
+ assert.deepEqual(p.point({x:187,y:1200,clientX:253.5,clientY:408}),[.5,.5]);
+});
+
+test('a second finger or palm cannot redirect the active signature stroke',()=>{
+ const p=setup().signaturePage();p.ctx={beginPath(){},moveTo(){},lineTo(){},stroke(){}};p.data.canvasReady=true;
+ p.startStroke({touches:[{identifier:4,clientX:30,clientY:50}]});
+ p.startStroke({touches:[{identifier:9,clientX:250,clientY:480},{identifier:4,clientX:30,clientY:50}]});
+ p.moveStroke({touches:[{identifier:9,clientX:250,clientY:480},{identifier:4,clientX:60,clientY:100}]});
+ assert.equal(p.strokes.length,1);
+ assert.deepEqual(Array.from(p.strokes[0],point=>Array.from(point)),[[.1,.1],[.2,.2]]);
+ p.endStroke({changedTouches:[{identifier:9}]});
+ assert.equal(p.strokeActive,true);
+ p.moveStroke({touches:[{identifier:9,clientX:250,clientY:480}]});
+ assert.equal(p.strokes[0].length,2);
+ p.endStroke({changedTouches:[{identifier:4}]});
+ assert.equal(p.strokeActive,false);
 });

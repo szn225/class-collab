@@ -87,9 +87,6 @@ page{--incentive-action-fill:#E9F0E3;background:var(--ui-bg);color:var(--ui-ink)
 .incentive .batch-score{background:var(--incentive-action-fill);color:var(--ui-green);font-weight:650}
 .incentive .batch-score{padding:0 9px;border-radius:8px}
 .roster-list .member{min-height:76px;box-sizing:border-box}
-.incentive .mode-option{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:63px;padding:10px 12px;border-bottom:1px solid var(--ui-line);border-radius:0;text-align:left}
-.mode-option .muted{font-weight:400}
-.incentive .mode-option.active-mode{background:var(--incentive-action-fill);color:var(--ui-green)}
 .member-list{margin-top:3px}
 .member{min-height:62px;padding:8px 0;border-bottom:1px solid var(--ui-line-soft)}
 .member-list .member:last-child{border-bottom:0}

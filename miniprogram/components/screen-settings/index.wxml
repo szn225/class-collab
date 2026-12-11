@@ -1,0 +1,32 @@
+<view class="screen-display">
+ <view class="screen-project-name">{{name}}</view>
+ <view class="screen-description">{{subtitle}}</view>
+ <view class="screen-copy-button {{busy || !ready ? 'screen-copy-disabled' : ''}}" role="button"
+  aria-disabled="{{busy || !ready}}" bindtap="copy">复制大屏地址</view>
+
+ <view wx:if="{{themes.length}}" class="screen-theme-section">
+  <view class="screen-theme-heading">选择大屏展示方案</view>
+  <view class="screen-theme-list">
+   <view wx:for="{{themes}}" wx:key="id" class="screen-theme-row {{selected === item.id ? 'screen-theme-current' : ''}}"
+    data-theme="{{item.id}}" bindtap="choose" role="{{owner ? 'button' : 'text'}}"
+    aria-disabled="{{busy || !owner || selected === item.id}}" aria-pressed="{{selected === item.id}}">
+    <view class="screen-theme-thumb" aria-hidden="true">
+     <image wx:if="{{item.preview && !failedPreviews[item.preview]}}" class="screen-theme-image" src="{{item.preview}}" mode="aspectFill"
+      data-src="{{item.preview}}" binderror="previewError" lazy-load/>
+     <view wx:else class="screen-theme-fallback {{item.renderer || item.id}}"
+      style="{{item.background ? 'background:' + item.background : ''}}">
+      <view class="screen-theme-dot" style="{{item.accent ? 'background:' + item.accent : ''}}"/>
+     </view>
+    </view>
+    <view class="screen-theme-copy">
+     <view class="screen-theme-name">{{item.name}}</view>
+     <view class="screen-theme-price">消耗点数：{{item.points || 0}}</view>
+    </view>
+    <view class="screen-theme-status {{selected === item.id ? 'screen-theme-status-current' : ''}}">
+     <ui-icon wx:if="{{selected === item.id}}" name="check-circle" size="16px" tone="positive"/>
+     <text>{{selected === item.id ? '当前选用' : '未选用'}}</text>
+    </view>
+   </view>
+  </view>
+ </view>
+</view>

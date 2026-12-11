@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="referrer" content="no-referrer">
+ <meta name="theme-color" content="#050912">
+ <title>现场抽奖助手</title>
+ <link rel="stylesheet" href="/lottery-screen.css">
+ <script src="/lottery-screen.js" type="module"></script>
+<link rel="stylesheet" href="/screen-header.css">
+</head>
+<body data-theme="galaxy" data-phase="ready">
+ <main class="console">
+  <header class="masthead">
+   <div class="activity-id">
+    <span class="scene-mark" aria-hidden="true"></span>
+    <div>
+     <p id="scene-name" class="scene-name screen-brand">星河抽奖</p>
+     <h1 class="screen-title" id="activity">现场抽奖助手</h1>
+    </div>
+   </div>
+   <div class="header-tools">
+    <details id="contestants" hidden>
+     <summary>人员名单</summary>
+     <div id="contestant-names" class="roster" aria-label="活动人员名单"></div>
+    </details>
+    <button class="screen-fullscreen" id="fullscreen" type="button">全屏</button>
+   </div>
+  </header>
+
+  <section class="stage" aria-label="抽奖舞台">
+   <canvas id="stars" aria-hidden="true"></canvas>
+   <div class="stage-head">
+    <p id="stage-label" class="stage-label" hidden></p>
+    <h2 id="award">等待连接</h2>
+    <p id="prize" class="prize" hidden></p>
+   </div>
+   <div id="spotlight" class="spotlight" role="status" aria-live="polite" hidden>
+    <i aria-hidden="true"></i><span id="spotlight-name"></span><i aria-hidden="true"></i>
+   </div>
+   <div id="result" class="result" hidden>
+    <h3 id="result-title">本批中奖</h3>
+    <div id="winners" tabindex="0" aria-label="本批中奖名单"></div>
+   </div>
+   <div id="history" class="history" tabindex="0" hidden aria-label="历次中奖记录"></div>
+  </section>
+
+  <footer class="deck">
+   <div class="telemetry">
+    <p class="connection"><span class="signal" aria-hidden="true"></span><span id="connection">正在检查主持人链接</span></p>
+    <p id="progress" class="progress"></p>
+    <p id="message" class="error" role="status"></p>
+   </div>
+   <div class="actions" id="controls" hidden>
+    <button id="history-button" aria-expanded="false" aria-controls="history">中奖记录</button>
+    <label id="award-control" class="award-control"><span>奖项</span><select id="awards" aria-label="选择奖项"></select></label>
+    <button id="one">抽 1 位</button>
+    <button id="remaining" class="primary">抽完本奖项</button>
+    <button id="continue" class="primary" hidden>继续抽奖</button>
+    <button id="retry" class="primary" hidden>核对上次开奖</button>
+   </div>
+  </footer>
+ </main>
+</body>
+</html>

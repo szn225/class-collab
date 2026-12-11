@@ -1,6 +1,6 @@
 <app-nav title="{{titles[screen]}}" show-back="{{true}}" custom-back="{{true}}" bind:back="back" bind:home="home"/>
-<view class="incentive {{screen === 'home' ? 'incentive-home' : ''}} {{screen === 'join' ? 'incentive-join' : ''}}">
- <view wx:if="{{error && !editor && !importOpen}}" class="error" role="alert">{{error}}</view>
+<view class="incentive {{screen === 'home' ? 'incentive-home' : ''}} {{screen === 'join' ? 'incentive-join' : ''}} {{screen === 'screen' ? 'screen-page' : ''}}">
+ <view wx:if="{{error && !editor && !importOpen}}" class="error" role="alert"><view>{{error}}</view><button wx:if="{{screen === 'score' && !detailReady}}" class="link" bindtap="refresh" disabled="{{detailLoading}}">刷新数据</button></view>
  <button wx:if="{{retry && !editor}}" class="primary" bindtap="retry" loading="{{busy}}" disabled="{{busy}}">重试上次操作</button>
  <block wx:if="{{screen === 'home'}}">
   <view class="home-actions">
@@ -81,13 +81,15 @@
  <block wx:elif="{{screen === 'score'}}">
   <view class="row score-intro">
    <view class="copy"><view class="heading">{{item.name}}</view><view class="muted">{{item.count}} 位成员</view></view>
-   <button class="ui-display-entry" data-screen="screen" bindtap="go" disabled="{{busy || retry}}"><ui-icon name="share" size="16px"/><text>大屏展示</text></button>
+   <button class="ui-display-entry" data-screen="screen" bindtap="go" disabled="{{busy || retry || !detailReady}}"><ui-icon name="share" size="16px"/><text>大屏展示</text></button>
   </view>
   <view class="tools project-tools">
-   <button data-screen="people" bindtap="go" disabled="{{busy || retry}}"><ui-icon name="members" size="18px"/><text>成员管理</text></button>
-   <button data-screen="records" bindtap="go" disabled="{{busy || retry}}"><ui-icon name="history" size="18px"/><text>积分记录</text></button>
-   <button wx:if="{{item.owner}}" data-screen="settings" bindtap="go" disabled="{{busy || retry}}"><ui-icon name="settings" size="18px"/><text>设置</text></button>
+   <button data-screen="people" bindtap="go" disabled="{{busy || retry || !detailReady}}"><ui-icon name="members" size="18px"/><text>成员管理</text></button>
+   <button data-screen="records" bindtap="go" disabled="{{busy || retry || !detailReady}}"><ui-icon name="history" size="18px"/><text>积分记录</text></button>
+   <button wx:if="{{item.owner}}" data-screen="settings" bindtap="go" disabled="{{busy || retry || !detailReady}}"><ui-icon name="settings" size="18px"/><text>设置</text></button>
   </view>
+  <view wx:if="{{!detailReady && detailLoading}}" class="empty muted" role="status">正在加载成员积分…</view>
+  <block wx:if="{{detailReady}}">
   <view wx:if="{{item.count}}" class="row score-toolbar">
    <view class="ui-search compact-search"><input class="ui-search-input" confirm-type="search" placeholder-class="input-placeholder" value="{{query}}" bindinput="search" placeholder="搜索" maxlength="40" aria-label="搜索成员姓名"/><button wx:if="{{query}}" class="ui-search-clear" bindtap="clearSearch" aria-label="清空搜索"><ui-icon name="close" size="16px"/></button><ui-icon wx:else name="search" size="19px"/></view>
    <button class="link" bindtap="toggleBatch" disabled="{{busy || retry}}">{{batch ? '退出批量' : '批量记分'}}</button>
@@ -105,6 +107,8 @@
    <view class="muted">{{query ? '未找到成员' : '还没有成员'}}</view>
    <button wx:if="{{!query && !item.checkinId}}" class="link" data-type="add" bindtap="addPeople" disabled="{{busy || retry}}"><ui-icon name="add" tone="accent" size="18px"/>添加成员</button>
   </view>
+  <button wx:if="{{morePeople}}" class="secondary" bindtap="showMorePeople">查看更多成员</button>
+  </block>
  </block>
  <block wx:elif="{{screen === 'people'}}">
   <view class="row member-toolbar">
@@ -127,6 +131,7 @@
    </view>
   </view>
   <view wx:else class="empty muted">{{query ? '未找到成员' : '还没有成员'}}</view>
+  <button wx:if="{{morePeople}}" class="secondary" bindtap="showMorePeople">查看更多成员</button>
  </block>
  <block wx:elif="{{screen === 'records'}}">
   <view class="row intro"><view class="copy heading">{{item.name}}</view><button class="link" bindtap="exportExcel" disabled="{{busy || retry}}"><ui-icon name="download" tone="accent" size="18px"/>导出 Excel</button></view>
@@ -172,13 +177,15 @@
   <view class="heading">{{item.name}}</view>
   <view class="menu">
    <block wx:if="{{item.owner}}">
+    <button wx:if="{{item.screenEnabled}}" bindtap="rotateScreen" disabled="{{busy || retry}}">更换大屏地址<ui-icon name="chevron-right" size="16px"/></button>
+    <button wx:if="{{item.screenMode === 'beast'}}" data-screen="growth" bindtap="go" disabled="{{busy || retry}}">成长规则<ui-icon name="chevron-right" size="16px"/></button>
     <button bindtap="rename" disabled="{{busy || retry}}">修改名称<ui-icon name="chevron-right" size="16px"/></button>
     <button data-screen="managers" bindtap="go" disabled="{{busy || retry}}">协同管理<ui-icon name="chevron-right" size="16px"/></button>
     <button wx:if="{{!item.checkinId}}" bindtap="link" disabled="{{busy || retry}}">关联签到项<ui-icon name="chevron-right" size="16px"/></button>
     <button wx:else bindtap="unlink" disabled="{{busy || retry}}"><text class="copy">解除签到关联<text class="muted"> · {{item.checkinName}}</text></text><ui-icon name="chevron-right" size="16px"/></button>
    </block>
   </view>
-  <button wx:if="{{item.owner}}" class="secondary danger" bindtap="removeProject" disabled="{{busy || retry}}">删除积分活动</button>
+  <view wx:if="{{item.owner}}" class="ui-project-delete"><button class="ui-project-delete-button" bindtap="removeProject" disabled="{{busy || retry}}"><ui-icon name="error-circle" size="16px" tone="accent"/>删除积分活动</button></view>
  </block>
  <block wx:elif="{{screen === 'managers'}}">
   <view class="form"><view>管理密码</view><view class="code">{{item.code}}</view><view class="tools"><button bindtap="copyCode">复制密码</button><button bindtap="rotateCode" disabled="{{busy || retry}}">重置密码</button></view></view>
@@ -194,22 +201,9 @@
   <button class="primary" bindtap="saveGrowth" disabled="{{busy || retry}}">保存规则</button>
  </block>
  <block wx:elif="{{screen === 'screen'}}">
-  <view class="form">
-   <view class="heading">{{item.name}}</view>
-   <view class="muted">选择大屏展示方式，积分独立记录</view>
-   <view wx:if="{{item.owner}}" class="mode-list" aria-label="大屏展示方式">
-    <button class="mode-option {{item.screenMode === itemMode.id ? 'active-mode' : ''}}" wx:for="{{screenModes}}" wx:for-item="itemMode" wx:key="id" data-mode="{{itemMode.id}}" bindtap="chooseScreenMode" aria-pressed="{{item.screenMode === itemMode.id}}" disabled="{{busy || retry}}">
-     <view class="copy"><view class="name">{{itemMode.name}}</view><view class="muted">{{itemMode.note}}</view></view>
-     <ui-icon wx:if="{{item.screenMode === itemMode.id}}" name="check-circle" tone="accent" size="20px"/>
-    </button>
-   </view>
-   <view wx:elif="{{!item.screenEnabled}}" class="muted">请创建者先设置大屏</view>
-   <view wx:if="{{item.owner && item.screenMode === 'beast'}}" class="menu">
-    <button data-screen="growth" bindtap="go" disabled="{{busy || retry}}">成长规则<ui-icon name="chevron-right" size="16px"/></button>
-   </view>
-   <button wx:if="{{item.screenEnabled}}" class="primary" bindtap="copyScreen" disabled="{{busy || retry}}">复制大屏地址</button>
-   <button wx:if="{{item.owner && item.screenEnabled}}" class="secondary" bindtap="rotateScreen" disabled="{{busy || retry}}">作废并更换地址</button>
-  </view>
+  <screen-settings name="{{item.name}}" subtitle="在电脑浏览器打开地址，实时查看积分。" themes="{{item.screenThemes}}" selected="{{item.screenTheme}}"
+    owner="{{item.owner}}" busy="{{busy || retry}}" ready="{{item.screenReady || item.screenEnabled}}"
+    bind:choose="chooseScreenTheme" bind:copy="copyScreen"/>
  </block>
 </view>
 
@@ -258,3 +252,4 @@
   <button wx:if="{{editor.type === 'person' && !item.checkinId && !retry}}" class="secondary danger" bindtap="removePerson" disabled="{{busy}}">移除成员</button>
  </view>
 </view>
+<points-support wx:if="{{pointsNotice}}" notice="{{pointsNotice}}" bind:close="closePointsPrompt"/>

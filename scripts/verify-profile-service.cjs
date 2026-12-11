@@ -14,9 +14,8 @@ async function main(){
  const features=await get(base,'service.capabilities');assert.equal(features.aiLayout,true);assert.equal(features.bundledGeneration,true);assert.equal(features.profileAvatar,true)
  const activities=await get(base,'activities.list');assert.ok(Array.isArray(activities));const a=activities.find(a=>a.materialCount>0)||activities[0]
  if(a){await get(base,'activity.get',{activityId:a.id});const materials=await get(base,'materials.list',{activityId:a.id});assert.ok(Array.isArray(materials.items));await get(base,'article.get',{activityId:a.id})}
- await get(base,'grades.students.list')
  const after=await get(base,'me');assert.equal(after.balance,baseline.balance);assert.equal(after.frozen,baseline.frozen)
  fs.writeFileSync(path.join(root,'docs/device-test/release-2.5.5/service-verification.json'),JSON.stringify({at:new Date().toISOString(),existingSession:true,existingNameUnchanged:true,profileAvatar:true,balancesUnchanged:true,paidCalls:0,rows},null,2)+'\n')
- console.log('PASS both domains, old session/name, avatar capability, AI compatibility, activity/material/article and grades reads; balances unchanged; no profile writes or paid calls')
+ console.log('PASS both domains, old session/name, avatar capability, AI compatibility, activity/material/article reads; balances unchanged; no profile writes or paid calls')
 }
 main().catch(e=>{console.error('Verification failed',e.name,e.code||e.cause?.code||'');process.exitCode=1})

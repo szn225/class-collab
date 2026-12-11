@@ -1,3 +1,4 @@
+import { baseTheme, chooseScreenTheme, incentiveBeastTheme, themeCatalog, themeOptions, type ScreenTheme } from './presentation'
 import { randomInt } from 'node:crypto'
 import { audit, ensure, id, record, text, token, type Row, type State } from './model'
 import { confirmPointRule, pointRule } from './point-rules'
@@ -11,6 +12,19 @@ const projects = (s: State) => s.incentives ?? []
 const owner = (a: Row, u: Row) => a.ownerId === u.id
 // Existing issued links used the beast presentation before modes were introduced.
 const screenMode = (a: Row): 'off' | 'points' | 'beast' => !a.screen ? 'off' : a.screen.mode ?? 'beast'
+function selectedScreenTheme(s: State, a: Row): ScreenTheme {
+  const current = a.screen?.theme
+  if (screenMode(a) !== 'beast' || current?.renderer === 'beast') return current ?? baseTheme(s, 'incentive')
+  const beast = themeCatalog(s, 'incentive').find(theme => theme.id === incentiveBeastTheme.id) ?? incentiveBeastTheme
+  return { ...beast, background: current?.background || beast.background, accent: current?.accent || beast.accent }
+}
+function applyScreenTheme(a: Row, theme: ScreenTheme) {
+  const mode = theme.renderer === 'beast' ? 'beast' : 'points'
+  a.screen = { secret: a.screen?.secret ?? token(), mode, theme }
+  if (mode === 'beast') {
+    for (const person of a.people) if (!person.removed) person.beast ??= randomInt(beasts.length)
+  }
+}
 const permitted = (a: Row, u: Row) => a.managers.some((m: Row) => m.userId === u.id && !m.removed)
 export const incentiveProjectsFor = (s: State, u: Row) => projects(s).filter(a => permitted(a, u))
 
@@ -50,13 +64,17 @@ function summary(a: Row, u: Row) {
 }
 
 function detail(s: State, a: Row, u: Row) {
+  const selected = selectedScreenTheme(s, a)
   return {
     ...summary(a, u), people: scoreRows(a), thresholds: a.thresholds, beasts, stages,
     recordPeople: a.people.map(({id, name, removed}: Row) => ({id, name, removed: !!removed})),
     checkinId: a.checkinId, checkinName: s.checkins?.find(x => x.id === a.checkinId)?.name,
     code: owner(a, u) ? a.code : undefined,
     managers: owner(a, u) ? a.managers.filter((m: Row) => !m.removed && m.userId !== u.id) : [],
-    screenMode: screenMode(a), screenEnabled: !!a.screen
+    screenMode: screenMode(a), screenEnabled: !!a.screen,
+    screenReady: true, screenBalance: owner(a, u) ? u.balance : undefined,
+    screenTheme: selected.id,
+    screenThemes: themeOptions(s, 'incentive', selected, a)
   }
 }
 
@@ -198,7 +216,7 @@ export function incentiveScreen(s: State, secret: unknown) {
     id: p.id, name: p.name, score: p.score, earned: p.earned,
     ...(mode === 'beast' ? { beast: p.beast, stage: p.stage } : {})
   }))
-  const common = { name: a.name, revision: a.revision, mode, people }
+  const common = { name: a.name, revision: a.revision, mode, people, screenTheme: selectedScreenTheme(s, a) }
   return mode === 'beast' ? { ...common, thresholds: a.thresholds, beasts, stages } : common
 }
 
@@ -256,7 +274,7 @@ export function executeIncentive(s: State, command: string, b: Row, u: Row, now:
 
   const a = projectOf(s, b.projectId, u)
   if (command === 'incentive.get') {
-    if (Number.isSafeInteger(b.ifRevision) && b.ifRevision === a.revision) return { revision: a.revision, unchanged: true }
+    if (Number.isSafeInteger(b.ifRevision) && b.ifRevision === a.revision) return { revision: a.revision, unchanged: true, ...(b.includeScreenThemes ? { screenThemes: themeOptions(s, 'incentive', selectedScreenTheme(s, a), a), screenBalance: owner(a, u) ? u.balance : undefined } : {}) }
     return detail(s, a, u)
   }
   if (command === 'incentive.records') {
@@ -281,7 +299,7 @@ export function executeIncentive(s: State, command: string, b: Row, u: Row, now:
     return { secret: a.screen.secret }
   }
   if (['incentive.rename', 'incentive.delete', 'incentive.link', 'incentive.unlink',
-    'incentive.thresholds', 'incentive.manager.remove', 'incentive.code.rotate', 'incentive.screen.rotate', 'incentive.screen.configure'].includes(command)) {
+    'incentive.thresholds', 'incentive.manager.remove', 'incentive.code.rotate', 'incentive.screen.rotate', 'incentive.screen.configure', 'incentive.screen.theme'].includes(command)) {
     ensure(owner(a, u), '只有创建者可以进行此操作', 403, 'INCENTIVE_FORBIDDEN')
     ensure(b.revision === a.revision, '积分项已更新，请刷新后重试', 409, 'INCENTIVE_CONFLICT')
   }
@@ -327,7 +345,10 @@ export function executeIncentive(s: State, command: string, b: Row, u: Row, now:
     }
   } else if (command === 'incentive.rename') a.name = text(b.name, 40, true)
   else if (command === 'incentive.link') connect(s, a, b.checkinId, u)
-  else if (command === 'incentive.unlink') a.checkinId = null
+  else if (command === 'incentive.unlink') {
+    repairCheckinHistory(s, [a])
+    a.checkinId = null
+  }
   else if (command === 'incentive.thresholds') {
     const values = b.thresholds
     ensure(Array.isArray(values) && values.length === stages.length && values[0] === 0 &&
@@ -343,18 +364,24 @@ export function executeIncentive(s: State, command: string, b: Row, u: Row, now:
   } else if (command === 'incentive.screen.configure') {
     const mode = b.mode
     ensure(['off', 'points', 'beast'].includes(mode), '请选择有效的大屏展示方式')
+    const selected = a.screen && selectedScreenTheme(s, a)
     if (mode === 'off') {
+      if (selected && !a.unlockedScreenThemes?.some((theme: Row) => theme.id === selected.id)) (a.unlockedScreenThemes ??= []).push(selected)
       delete a.screen
     } else {
-      a.screen = { secret: a.screen?.secret ?? token(), mode }
-      if (mode === 'beast') {
-        for (const person of a.people) if (!person.removed) person.beast ??= randomInt(beasts.length)
-      }
+      const defaults = mode === 'beast' ? incentiveBeastTheme : baseTheme(s, 'incentive')
+      const theme = chooseScreenTheme(s, 'incentive', a as Row & { id: string }, u, selected,
+        { ...b, theme: screenMode(a) === mode ? selected.id : defaults.id }, now)
+      applyScreenTheme(a, theme)
     }
     audit(s, u.id, command, a.id, '修改大屏展示方式', now)
+  } else if (command === 'incentive.screen.theme') {
+    const theme = chooseScreenTheme(s, 'incentive', a as Row & { id: string }, u, a.screen && selectedScreenTheme(s, a), b, now)
+    applyScreenTheme(a, theme)
+    audit(s, u.id, command, a.id, '选择积分大屏风格', now)
   } else if (command === 'incentive.screen.enable') {
-    ensure(a.screen, '请让活动创建者先选择大屏展示方式', 409)
-    return { id: a.id }
+    if (a.screen) return { id: a.id }
+    a.screen = { secret: token(), mode: 'points', theme: baseTheme(s, 'incentive') }
   } else if (command === 'incentive.screen.rotate') {
     ensure(a.screen, '请先开启大屏展示', 409)
     a.screen.secret = token()

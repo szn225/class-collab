@@ -87,7 +87,7 @@
     background: #0b1828cc; border: 1px solid var(--line); border-radius: 5px; padding: 9px 13px;
   }
   .tools button:hover:not(:disabled), .count:hover { background: #172e45; }
-  .tools .primary { background: #b9e8f9; color: #082233; border-color: #b9e8f9; }
+  .tools .primary { background: var(--screen-accent, #b9e8f9); color: #082233; border-color: #b9e8f9; }
   .tools .primary:hover:not(:disabled) { background: #e5f7ff; }
   .count { color: var(--muted); white-space: nowrap; }
   .count strong { color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -196,6 +196,7 @@
     @keyframes fade { 0%, 100% { opacity: 0; } 12%, 80% { opacity: 1; } }
   }
 </style>
+<link rel="stylesheet" href="/screen-header.css">
 </head>
 <body>
 <main class="screen unpaired" id="screen">
@@ -203,17 +204,17 @@
   <div class="shade"></div>
   <div class="frame">
     <header>
-      <span class="brand">慧共创 · 签到统计助手</span>
+      <span class="brand screen-brand">慧共创 · 签到统计助手</span>
       <span class="mode" id="connection">未连接</span>
     </header>
     <section class="hero">
-      <h1 id="activity-title">活动签到</h1>
+      <h1 class="screen-title" id="activity-title">活动签到</h1>
     </section>
     <footer>
       <div class="tools">
-        <button class="draw-button" id="open-draw">抽奖</button>
+        <button class="draw-button" id="open-draw" hidden>抽奖</button>
         <button id="replay-opening">播放开场</button>
-        <button id="fullscreen">全屏</button>
+        <button class="screen-fullscreen" id="fullscreen">全屏</button>
       </div>
       <button class="count" id="roster" aria-label="查看已签到名单">已签到 <strong id="count">0</strong> / <span id="total">0</span></button>
     </footer>
@@ -245,7 +246,7 @@
 </dialog>
 <section class="draw-panel link-panel" id="link-panel">
   <h2>打开活动专属大屏</h2>
-  <p id="link-note" role="status">请在小程序的「签到项管理 → 大屏与抽奖」复制本活动链接，并在电脑浏览器打开。</p>
+  <p id="link-note" role="status">请从小程序的签到大屏设置复制链接。</p>
 </section>
 </main>
 <script>
@@ -547,7 +548,7 @@
     const sweep = (age - 1.65) / .95;
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = '#030914';
+    ctx.fillStyle = snapshot?.screenTheme?.background || '#030914';
     ctx.fillRect(0, 0, width, height);
     ctx.globalCompositeOperation = 'lighter';
 
@@ -1030,6 +1031,8 @@
     const first = !snapshot;
     const changed = first || next.awards.map(item=>item.id).join(',') !== awards.map(item=>item.id).join(',');
     snapshot = next;
+    document.body.dataset.theme = next.screenTheme?.renderer ?? 'galaxy';
+    document.body.style.setProperty('--screen-accent', next.screenTheme?.accent || null);
     if (activityTitle.textContent !== next.name) displayTitle(next.name);
     awards.splice(0,awards.length,...next.awards);
     if (changed) {
@@ -1140,7 +1143,8 @@
     } else {
       credential = saved || '';
     }
-    pendingDraw = credential ? load(requestKey) : null;
+    pendingDraw = null;
+    save(requestKey, null);
     if (credential) pollScreen();
   }
   window.addEventListener('hashchange',restoreSession);

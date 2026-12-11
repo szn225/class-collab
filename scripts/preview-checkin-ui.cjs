@@ -24,7 +24,7 @@ const data={...structuredClone(definition.data),loggedIn:true,balance:10,items:[
 
 data.selectedPerson=data.current.people.find(p=>!p.signed);
 data.totalPoints=data.current.signed*data.current.points;
-data.lottery=command('checkin.lottery.get',{checkinId:item.id});
+data.display=command('checkin.lottery.get',{checkinId:item.id});
 data.form={name:'AI 学习交流会',names:'张晓\n李悦\n王晨',points:'2'};
 data.draftNames=['张晓','李悦','王晨'];
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -84,7 +84,6 @@ for(const screen of screens){
  const c={...data,screen};
  if(screen==='create')c.form={...data.form,name:'',names:''};
  if(screen==='settings')c.settingsDraft={name:item.name,points:String(item.points)};
- if(screen==='lotterySettings')c.lottery={...data.lottery,rounds:item.rounds,locked:false};
  fs.writeFileSync(path.join(dir,screen+'.html'),`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${c.titles[screen]}</title><style>${tokensCss}${globalCss}${pageCss}${shim}</style><body>${render(tree.children,c)}</body></html>`);
 }
 // Two home states for layout review; fixtures never write business data.

@@ -147,6 +147,9 @@ function render(data) {
   if (!changedMode && snapshot.revision === data.revision) return;
   const previous = new Map(changedMode ? [] : snapshot.people.map(person => [person.id, person]));
   snapshot = data;
+  document.body.dataset.theme = data.screenTheme?.renderer ?? 'classic';
+  document.body.style.setProperty('--screen-background', data.screenTheme?.background || null);
+  document.body.style.setProperty('--screen-accent', data.screenTheme?.accent || null);
   if (changedMode) {
     resetEffects();
     window.scrollTo(0, 0);
@@ -219,7 +222,7 @@ $('fullscreen').onclick = async () => {
   }
 };
 document.addEventListener('fullscreenchange', () => {
-  $('fullscreen').textContent = document.fullscreenElement ? '退出全屏' : '全屏展示';
+  $('fullscreen').textContent = document.fullscreenElement ? '退出全屏' : '全屏';
 });
 $('sound').onclick = async () => {
   const button = $('sound');

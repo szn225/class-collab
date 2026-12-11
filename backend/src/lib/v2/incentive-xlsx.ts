@@ -56,15 +56,29 @@ function zip(files: Record<string, string>) {
   return Buffer.concat([...local, ...directory, end])
 }
 
-export function incentiveXlsx(people: Row[], entries: Row[]) {
-  return zip({
-    '[Content_Types].xml': `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${contentType}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${contentType}.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${contentType}.worksheet+xml"/></Types>`,
-    '_rels/.rels': `<Relationships xmlns="${packageRelationship}"><Relationship Id="rId1" Type="${relationship}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    'xl/workbook.xml': `<workbook xmlns="${ns}" xmlns:r="${relationship}"><sheets><sheet name="积分汇总" sheetId="1" r:id="rId1"/><sheet name="积分明细" sheetId="2" r:id="rId2"/></sheets></workbook>`,
-    'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${packageRelationship}"><Relationship Id="rId1" Type="${relationship}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${relationship}/worksheet" Target="worksheets/sheet2.xml"/></Relationships>`,
-    'xl/worksheets/sheet1.xml': worksheet([['姓名', '累计获得', '累计扣减', '当前积分'],
-      ...people.map(p => [p.name, p.earned, p.deducted, p.score])]),
-    'xl/worksheets/sheet2.xml': worksheet([['姓名', '积分变化', '来源', '操作人', '时间', '备注', '撤销状态'],
-      ...entries.map(e => [e.name, e.delta, incentiveSources[e.source], e.operator, timestamp.format(e.at), e.reason, e.voidedBy ? '已撤销' : e.reverses ? '撤销流水' : '有效'])])
+export function workbookXlsx(sheets: { name: string; rows: (string | number)[][] }[]) {
+  const sheetParts = sheets.map((sheet, index) => {
+    const number = index + 1
+    return {
+      path: 'xl/worksheets/sheet' + number + '.xml',
+      tag: '<sheet name="' + escapeXml(sheet.name).replace(/"/g, '&quot;') + '" sheetId="' + number + '" r:id="rId' + number + '"/>',
+      link: '<Relationship Id="rId' + number + '" Type="' + relationship + '/worksheet" Target="worksheets/sheet' + number + '.xml"/>',
+      xml: worksheet(sheet.rows)
+    }
   })
+  return zip({
+    '[Content_Types].xml': `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${contentType}.sheet.main+xml"/>${sheetParts.map(sheet => `<Override PartName="/${sheet.path}" ContentType="${contentType}.worksheet+xml"/>`).join('')}</Types>`,
+    '_rels/.rels': `<Relationships xmlns="${packageRelationship}"><Relationship Id="rId1" Type="${relationship}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml': `<workbook xmlns="${ns}" xmlns:r="${relationship}"><sheets>${sheetParts.map(sheet => sheet.tag).join('')}</sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${packageRelationship}">${sheetParts.map(sheet => sheet.link).join('')}</Relationships>`,
+    ...Object.fromEntries(sheetParts.map(sheet => [sheet.path, sheet.xml]))
+  })
+}
+
+export function incentiveXlsx(people: Row[], entries: Row[]) {
+  return workbookXlsx([
+    { name: '积分汇总', rows: [['姓名', '累计获得', '累计扣减', '当前积分'], ...people.map(p => [p.name, p.earned, p.deducted, p.score])] },
+    { name: '积分明细', rows: [['姓名', '积分变化', '来源', '操作人', '时间', '备注', '撤销状态'],
+      ...entries.map(e => [e.name, e.delta, incentiveSources[e.source], e.operator, timestamp.format(e.at), e.reason, e.voidedBy ? '已撤销' : e.reverses ? '撤销流水' : '有效'])] }
+  ])
 }

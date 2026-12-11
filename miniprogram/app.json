@@ -2,7 +2,9 @@
   "pages": [
     "pages/home/index",
     "pages/account/index",
-    "pages/login/index"
+    "pages/login/index",
+    "pages/co-create/index",
+    "pages/shared-article/index"
   ],
   "window": {
     "pageOrientation": "portrait",
@@ -16,18 +18,11 @@
   "usingComponents": {},
   "subPackages": [
     {
-      "root": "packages/grades",
-      "pages": [
-        "pages/dashboard/index",
-        "pages/record/index",
-        "pages/plan/index",
-        "pages/reference/index",
-        "pages/exam-detail/index",
-        "pages/profile/index"
-      ]
+      "root": "packages/incentive",
+      "pages": ["pages/manager/index"]
     },
     {
-      "root": "packages/incentive",
+      "root": "packages/lottery",
       "pages": ["pages/manager/index"]
     },
     {

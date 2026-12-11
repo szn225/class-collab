@@ -1,8 +1,8 @@
-const auth=require('../../utils/auth'),grades=require('../../utils/grades')
+const auth=require('../../utils/auth')
 const {call,requestId,uploadAvatar}=require('../../utils/v2')
 Page({
- data:{profileProbe:false,probeBusy:false,probeResult:'',probeNickname:'',probeAvatar:'',saveId:'',consent:false,busy:false,error:'',signedIn:false,privacy:false,profileStep:false,editingProfile:false,nickname:'',nicknameFocus:false,avatarPreview:'',avatarBroken:false,avatarPickerSupported:true,choosingAvatar:false,reviewing:false},
- onLoad(options){this.setData({profileProbe:options.probe==='1'});this.canReview=!!wx.canIUse?.('input.bindnicknamereview');this.setData({avatarPickerSupported:wx.canIUse?!!wx.canIUse('button.open-type.chooseAvatar'):true});this.setData({saveId:options.save||'',signedIn:auth.isLoggedIn(),editingProfile:options.profile==='1'});if(options.profile==='1'&&auth.isLoggedIn())this.openProfile(getApp().globalData.userInfo)},
+ data:{profileProbe:false,probeBusy:false,probeResult:'',probeNickname:'',probeAvatar:'',consent:false,busy:false,error:'',signedIn:false,privacy:false,profileStep:false,editingProfile:false,nickname:'',nicknameFocus:false,avatarPreview:'',avatarBroken:false,avatarPickerSupported:true,choosingAvatar:false,reviewing:false},
+ onLoad(options){this.setData({profileProbe:options.probe==='1'});this.canReview=!!wx.canIUse?.('input.bindnicknamereview');this.setData({avatarPickerSupported:wx.canIUse?!!wx.canIUse('button.open-type.chooseAvatar'):true});this.setData({signedIn:auth.isLoggedIn(),editingProfile:options.profile==='1'});if(options.profile==='1'&&auth.isLoggedIn())this.openProfile(getApp().globalData.userInfo)},
  onUnload(){this.disposed=true},
  onIdentityChanged(){this.probeEpoch=(this.probeEpoch||0)+1;this.setData({probeBusy:false,probeResult:'',probeNickname:'',probeAvatar:''});if(this.profileUserId&&this.profileUserId!==getApp().globalData.userInfo?.id){this.photo=null;this.profileUserId=null;this.setData({profileStep:false,nickname:'',nicknameFocus:false,avatarPreview:'',choosingAvatar:false,signedIn:auth.isLoggedIn(),error:'账号已切换，请重新打开个人资料'})}},
  consent(e){this.setData({consent:e.detail.value.length>0})},
@@ -75,7 +75,5 @@ Page({
    if(!this.disposed)await this.finish()
   }catch(e){if(!this.disposed)this.setData({error:e.message||'资料保存失败，请重试'})}finally{if(!this.disposed)this.setData({busy:false,reviewing:false})}
  },
- async skipProfile(){if(this.data.busy||this.data.choosingAvatar)return;const token=getApp().globalData.sessionToken;try{this.assertOwner(token);wx.setStorageSync('hui.profile.dismissed.'+this.profileUserId,true);this.setData({busy:true,error:''});await this.finish()}catch(e){if(!this.disposed)this.setData({error:e.message||'请重试'})}finally{if(!this.disposed)this.setData({busy:false})}},
- async finish(){if(this.disposed)return;if(this.data.saveId){auth.claimGradeSave(this.data.saveId);await grades.refreshStudents();if(!this.disposed)wx.reLaunch({url:'/packages/grades/pages/record/index?save='+encodeURIComponent(this.data.saveId)})}else wx.navigateBack({fail:()=>wx.reLaunch({url:'/pages/home/index'})})},
- cancel(){if(!this.data.busy&&!this.data.choosingAvatar)wx.navigateBack({fail:()=>wx.reLaunch({url:'/pages/home/index'})})},
+ finish(){if(!this.disposed)wx.navigateBack({fail:()=>wx.reLaunch({url:'/pages/home/index'})})},
 })

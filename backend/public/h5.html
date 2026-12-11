@@ -25,6 +25,8 @@ textarea{min-height:88px;resize:vertical}
 .h1{font-size:21px;font-weight:700;margin:12px 0 8px}
 .h2{font-size:16px;font-weight:700;margin:16px 0 8px}
 .hint{color:var(--sub);font-size:13px}
+.points-help{margin:12px 0;padding:12px;border-radius:10px;background:#f8f1e6;color:#674e29;line-height:1.6}
+.points-help summary{cursor:pointer;font-weight:600;padding:8px 0}
 .muted{color:var(--sub)}
 /* 卡片 */
 .card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
@@ -490,7 +492,9 @@ function renderSelection(){
     return '<div class="material-item"><input type="checkbox" data-id="'+m.id+'">'+
       '<div class="txt"><div>'+esc(m.text||'（图片资料）')+'</div>'+
       (imgs?'<div class="imgs">'+imgs+'</div>':'')+'</div></div>';
-  }).join('') + '<button class="btn" id="btnGenerate">生成文章草稿</button>';
+  }).join('') + '<button class="btn" id="btnGenerate">生成文章草稿</button>'+
+    '<div class="points-help" id="pointsHelp" hidden><p role="status">活动发起人点数不足，请联系线上客服。</p>'+
+    '<details><summary>获得点数</summary>打开微信，搜索「慧共创」小程序，进入「我的」，点击「客户服务」。</details></div>';
 
   c.querySelectorAll('input[type=checkbox]').forEach(function(el){
     el.checked = !!state.checked[el.getAttribute('data-id')];
@@ -504,15 +508,21 @@ function renderSelection(){
 async function generateArticle(){
   var ids = Object.keys(state.checked).filter(function(k){ return state.checked[k]; });
   if(!ids.length) return toast('请先勾选资料');
+  var pointsHelp=document.getElementById('pointsHelp');
+  if(pointsHelp)pointsHelp.hidden=true;
   try{
-    toast('正在生成文章，请稍候…');
     var q = await call('task.quote', { activityId: state.activity.id, mode:'specified', materialIds: ids }, requestId());
+    if(q.balance < q.price){if(pointsHelp)pointsHelp.hidden=false;return;}
+    toast('正在生成文章，请稍候…');
     var t = await call('task.start', { activityId: state.activity.id, quoteId: q.id }, requestId());
     await pollTask(t);
     toast('文章已生成');
     state.tab = 'article';
     renderActivity();
-  }catch(e){ toast(e.message); }
+  }catch(e){
+    if(e.code==='BALANCE'&&pointsHelp)pointsHelp.hidden=false;
+    else toast(e.message);
+  }
 }
 
 async function pollTask(task){

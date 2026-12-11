@@ -19,8 +19,6 @@ page{--checkin-accent:var(--ui-green);--checkin-soft:var(--ui-green-soft);--chec
 .assistant .item-card,.card{padding:20px;background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:16px;margin:0 0 16px}
 .assistant .item-card{min-width:0;max-width:none;display:block;width:100%;text-align:left;color:var(--ui-ink)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.badge{font-size:15px;white-space:nowrap;background:var(--ui-green-soft);color:var(--ui-green);border:1px solid var(--ui-green-line);border-radius:6px;padding:3px 8px;font-weight:500}
-.badge.gray{background:var(--ui-surface-soft);color:var(--ui-muted);border-color:var(--ui-line)}
 .assistant .item-card .muted{margin-top:7px}
 .progress{height:6px;background:var(--checkin-track);border-radius:10px;margin:18px 0 12px;overflow:hidden}
 .progress>view{height:100%;background:var(--ui-green);border-radius:10px}
@@ -99,7 +97,7 @@ input::placeholder,textarea::placeholder{font-size:15px;color:var(--ui-muted);fo
 .assistant button::after{border:0}
 .heading,.label,.muted,.small,.notice,.footnote,.record-copy,.grow{overflow-wrap:anywhere}
 .row>view,.row>.grow,.record-copy,.stats>view{min-width:0}
-.row>.badge,.row>switch,.record>.positive{flex:none}
+.row>.ui-status-label,.row>switch,.record>.positive{flex:none}
 .detail-row{font-size:16px;align-items:flex-start}
 .detail-row>text{min-width:0;overflow-wrap:anywhere}
 .detail-row>text:last-child{text-align:right}
@@ -171,23 +169,22 @@ input::placeholder,textarea::placeholder{font-size:15px;color:var(--ui-muted);fo
 .assistant .round-tab{width:auto;flex:none;min-height:44px;margin:0;padding:10px 16px;font-size:15px;border-radius:10px;background:none;color:var(--ui-muted);border:1px solid transparent}
 .assistant .round-tab.selected{background:var(--ui-green-soft);border-color:var(--ui-green-line);color:var(--ui-green);font-weight:600}
 .report-stats{padding:24px 12px}
-.report-record{justify-content:space-between;min-height:72px;padding:18px 4px;align-items:flex-start}
-.report-record-detail{text-align:right;max-width:62%;overflow-wrap:anywhere}
+.report-record{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,52%);align-items:center;gap:8px;min-height:72px;padding:12px 4px}
+.report-records-owner .report-record{grid-template-columns:minmax(0,1fr) minmax(0,52%) 44px}
+.report-record-name,.report-record-detail{min-width:0;overflow-wrap:anywhere}
+.report-record-detail{text-align:right}
+.report-record-time{font-size:13px;font-variant-numeric:tabular-nums}
+.assistant .report-revoke{width:44px;padding:0}
 .collaborators-members{padding:12px 16px}
 .collaborator-row.creator-row{min-height:32px;padding:4px 0}
 .creator-row .collaborator-copy{display:flex;align-items:center;gap:12px}
 .creator-row .collaborator-copy>view{min-width:0;overflow-wrap:anywhere}
 .creator-row .small{flex:none}
-.settings-delete{display:flex;justify-content:flex-end;margin-top:4px}
-.assistant .settings-delete .text-button{padding:0 4px;color:var(--ui-danger)}
 .create-fields{margin-bottom:22px}
 .create-fields .spacing{margin-top:24px}
 .create-fields .roster-input{height:240px}
 .create-points{display:flex;align-items:center;gap:10px;margin-top:20px;font-size:15px}
 .assistant .create-points input{width:56px;flex:none;text-align:center;padding:0 6px;height:36px}
-.points-mask{position:fixed;inset:0;background:#0006;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px}
-.points-dialog{width:100%;max-width:420px;padding:28px 22px;background:var(--ui-surface);border-radius:16px;text-align:center}
-.points-dialog .primary{margin-top:28px}
 .assistant-home .home-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
 .assistant-home .home-actions .action-title{font-size:18px}
 .assistant-home .home-actions .action-note{font-size:13px;white-space:nowrap;overflow-wrap:normal}
@@ -196,28 +193,11 @@ input::placeholder,textarea::placeholder{font-size:15px;color:var(--ui-muted);fo
 .assistant-home .item-time{font-size:13px;font-weight:300}
 
 /* Prize setup follows the existing warm-white and pine-green controls. */
-.lottery-help,.lottery-settings-card,.lottery-record-heading{margin-top:14px}
-.lottery-copy{margin-top:16px}
-.lottery-connection .lottery-disclosure{margin:6px 0 0;min-height:40px;padding-left:0;justify-content:flex-start;gap:5px}
-.lottery-detail{padding:12px 0;border-top:1px solid var(--ui-line-soft)}
-.lottery-detail .secondary{margin:10px 0 0}
-.lottery-settings-link{margin:12px 0}
-.lottery-locked-row{display:flex;align-items:center;gap:8px;min-height:54px;color:var(--ui-muted)}
-.lottery-locked-row>text:nth-last-child(2){flex:1}
-.lottery-record-heading{margin-bottom:10px}
-.lottery-record{padding:10px 0;border-bottom:1px solid var(--ui-line-soft)}
-.lottery-record:first-child{padding-top:0}
-.lottery-record:last-child{border-bottom:0;padding-bottom:0}
-.lottery-record .label{margin:0;overflow-wrap:anywhere}
-.lottery-names{margin-top:5px;line-height:1.6;overflow-wrap:anywhere}
-.lottery-round{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;margin-top:12px;border:1px solid var(--ui-line);border-radius:10px}
-.lottery-edit{padding:0 12px}
-.lottery-prize{display:grid;grid-template-columns:22px minmax(0,1fr) 56px 16px 29px;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--ui-line-soft)}
-.lottery-prize:last-child{border-bottom:0}
-.lottery-prize input{min-width:0;height:42px;padding:0 6px}
-.lottery-order{color:var(--ui-green);background:var(--ui-green-soft);border-radius:6px;text-align:center}
-.lottery-options{padding:0;margin:0}
-.lottery-save{text-align:center;margin-top:16px}
+.display-help,.display-copy,.display-connection{margin-top:14px}
+.display-connection .display-disclosure{margin:6px 0 0;min-height:44px;padding-left:0;justify-content:flex-start;gap:5px}
+.display-detail{padding:12px 0;border-top:1px solid var(--ui-line-soft)}
+.display-detail .secondary{margin:10px 0 0}
+
 
 
 .password-entry{padding-top:20px;max-width:520px;margin:0 auto}

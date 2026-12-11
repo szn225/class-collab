@@ -1,0 +1,174 @@
+<template name="awardFields">
+ <view wx:for="{{awards}}" wx:for-item="award" wx:key="id" class="card award-row">
+  <view class="award-layout {{locked ? 'award-locked' : ''}}">
+   <text class="award-order">{{index + 1}}</text>
+   <input value="{{award.name}}" data-index="{{index}}" data-field="name" maxlength="30" placeholder="奖项名称" bindinput="awardField" disabled="{{busy || obscured || locked}}" aria-label="奖项名称"/>
+   <input value="{{award.limit}}" data-index="{{index}}" data-field="limit" type="number" maxlength="3" placeholder="名额" bindinput="awardField" disabled="{{busy || obscured || locked}}" aria-label="中奖名额"/>
+   <text class="muted">名</text>
+   <button wx:if="{{!locked}}" class="link award-menu" data-index="{{index}}" bindtap="awardMenu" disabled="{{busy || obscured}}" aria-label="调整顺序或删除"><ui-icon name="ellipsis" size="18px"/></button>
+  </view>
+  <input class="award-prize" value="{{award.prize}}" data-index="{{index}}" data-field="prize" maxlength="80" placeholder="奖品（选填）" bindinput="awardField" disabled="{{busy || obscured || locked}}" aria-label="奖品名称，选填"/>
+ </view>
+</template>
+
+<app-nav title="{{titles[view]}}" show-back="{{true}}" custom-back="{{true}}" bind:back="back" bind:home="home"/>
+<view class="lottery {{view === 'home' ? 'lottery-home' : ''}} {{view === 'screen' ? 'screen-page' : ''}}">
+ <view wx:if="{{error && !editor && !importOpen}}" class="error" role="alert"><text>{{error}}</text><button wx:if="{{view === 'home' || view === 'manage' || (view === 'create' ? !loaded : !detailReady)}}" class="link" bindtap="refresh" disabled="{{busy}}">刷新数据</button></view>
+
+ <block wx:if="{{view === 'home'}}">
+  <button class="action-card" bindtap="startCreate" disabled="{{busy}}">
+   <view class="action-symbol"><ui-icon name="add" size="25px" tone="accent"/></view>
+   <view class="copy"><view class="action-title">创建抽奖活动</view><view class="action-note">新建一个现场进行的抽奖活动</view></view>
+   <ui-icon name="chevron-right" size="18px"/>
+  </button>
+  <view class="home-tabs" aria-label="抽奖活动分类">
+   <button wx:for="{{homeTabs}}" wx:key="id" class="{{homeFilter === item.id ? 'active-tab' : ''}}" data-filter="{{item.id}}" bindtap="changeHomeFilter" aria-pressed="{{homeFilter === item.id}}">{{item.label}}</button>
+  </view>
+  <button wx:for="{{visibleItems}}" wx:key="id" class="item-card {{item.ended ? 'ended-card' : ''}}" data-id="{{item.id}}" bindtap="open" disabled="{{busy}}">
+   <view class="row"><text class="card-title copy">{{item.name}}</text><text class="ui-status-label {{item.ended ? 'is-muted' : ''}}">{{item.state}}</text></view>
+   <view class="muted">{{item.peopleCount}} 位参与人员 · {{item.awardCount}} 个奖项</view>
+  </button>
+  <view wx:if="{{listLoading && !loaded}}" class="empty muted" role="status">正在加载…</view>
+  <view wx:elif="{{!visibleItems.length && !error}}" class="empty home-empty muted">
+   <image src="/assets/redesign/checkin-empty-girl.png" mode="aspectFit" aria-hidden="true"/>
+   <text>{{!loggedIn ? '登录后查看抽奖活动' : (homeFilter === 'active' ? '暂无进行中的抽奖活动' : (homeFilter === 'ended' ? '暂无已结束的抽奖活动' : '还没有抽奖活动'))}}</text>
+  </view>
+ </block>
+
+ <block wx:elif="{{view === 'create'}}">
+  <view class="create-form">
+   <label class="form-label"><text>抽奖活动名称 <text class="required">*</text></text><input value="{{name}}" maxlength="40" placeholder="例如：年会幸运抽奖" data-field="name" bindinput="field" disabled="{{busy || importOpen}}" aria-label="抽奖活动名称，必填"/></label>
+   <view class="row form-section"><text class="name">奖项和开奖顺序 <text class="required">*</text></text><button class="link" bindtap="addAward" disabled="{{busy || importOpen || awards.length >= 20}}"><ui-icon name="add" size="18px" tone="accent"/>添加奖项</button></view>
+   <template is="awardFields" data="{{awards: awards, busy: busy, obscured: importOpen, locked: false}}"/>
+   <view class="row form-section"><text class="name">成员名单</text><button class="link" bindtap="openImport" disabled="{{busy || importOpen}}"><ui-icon name="add" size="18px" tone="accent"/>{{imported ? '更换签到名单' : '导入签到成员'}}</button></view>
+   <view wx:if="{{imported}}" class="roster imported">
+    <view class="row"><text class="name copy">{{imported.name}} · 第 {{imported.source.round}} 轮</text><button class="link" bindtap="clearImport" disabled="{{busy || importOpen}}">改为手填</button></view>
+    <view class="muted">共 {{imported.people.length}} 人</view>
+    <scroll-view scroll-y class="imported-names" aria-label="已导入名单">{{imported.names}}</scroll-view>
+   </view>
+   <view wx:elif="{{importOpen}}" class="roster muted">{{peopleText || rosterPlaceholder}}</view>
+   <textarea wx:else class="roster" value="{{peopleText}}" maxlength="70500" placeholder="{{rosterPlaceholder}}" bindinput="peopleInput" disabled="{{busy}}" aria-label="成员名单，每行一人，选填"/>
+   <view wx:if="{{peopleCount && !imported}}" class="muted roster-count">{{peopleCount}} / 500 人</view>
+   <button class="primary" bindtap="create" loading="{{(busy && !importOpen) || listLoading}}" disabled="{{busy || importOpen || !loaded}}">确定创建</button>
+  </view>
+ </block>
+
+ <block wx:elif="{{view === 'manage'}}">
+  <view wx:if="{{!item && !error}}" class="empty muted" role="status">正在加载活动…</view>
+  <block wx:if="{{item}}">
+  <view class="row project-intro">
+   <view class="copy"><view class="heading">{{item.name}}</view><view class="muted">{{item.peopleCount}} 位参与人员</view></view>
+   <button class="ui-display-entry" data-view="screen" bindtap="goto" disabled="{{busy}}"><ui-icon name="share" size="16px"/><text>大屏展示</text></button>
+  </view>
+  <view class="project-tools">
+   <button data-view="people" bindtap="goto" disabled="{{busy}}"><ui-icon name="members" size="18px"/><text>人员名单</text></button>
+   <button data-view="records" bindtap="goto" disabled="{{busy}}"><ui-icon name="history" size="18px"/><text>中奖记录</text></button>
+   <button data-view="settings" bindtap="goto" disabled="{{busy}}"><ui-icon name="settings" size="18px"/><text>设置</text></button>
+  </view>
+  <view class="card progress-card">
+   <view class="stats"><view><text>{{item.peopleCount}}</text>参与人数</view><view><text>{{item.drawn}}</text>已中奖</view><view><text>{{item.available}}</text>剩余可抽</view></view>
+   <view class="progress"><view style="width:{{item.rate}}%"/></view>
+  </view>
+  <view class="row progress-header"><text class="section-title">抽奖进度</text><button wx:if="{{!item.ended}}" class="link" bindtap="supplementRoster" disabled="{{busy || !detailReady}}"><ui-icon name="add" size="18px" tone="accent"/>补充抽奖名单</button></view>
+  <view wx:if="{{!detailReady && !error}}" class="empty muted" role="status">正在加载奖项…</view>
+  <view wx:elif="{{detailReady && item.awards.length}}" class="card progress-awards">
+   <view wx:for="{{item.awards}}" wx:for-item="award" wx:key="id" class="row member">
+    <view class="copy"><view class="name">{{award.name}}</view><view wx:if="{{award.prize}}" class="muted">{{award.prize}}</view></view>
+    <text class="muted">{{award.drawn}} / {{award.limit}} 名</text>
+   </view>
+  </view>
+  <view wx:elif="{{detailReady}}" class="card row"><text class="muted">暂无奖项</text><button wx:if="{{!item.locked}}" class="link" data-view="settings" bindtap="goto" disabled="{{busy}}">设置奖项</button></view>
+  </block>
+ </block>
+
+ <view wx:elif="{{!detailReady}}" class="empty muted" role="status">{{detailLoading ? '正在加载活动…' : ''}}</view>
+
+ <block wx:elif="{{item && view === 'people'}}">
+  <view class="row roster-toolbar {{item.peopleCount ? 'populated-roster' : ''}}">
+   <view class="tools"><text class="name">共 {{item.peopleCount}} 人</text><button wx:if="{{item.peopleCount && !item.ended}}" class="link add-person" bindtap="addPerson" disabled="{{busy}}"><ui-icon name="add" size="18px" tone="accent"/>添加人员</button></view>
+   <button wx:if="{{!item.peopleCount && !item.ended && !item.source}}" class="link" bindtap="openImport" disabled="{{busy || importOpen}}"><ui-icon name="add" size="18px" tone="accent"/>导入签到成员</button>
+   <view wx:if="{{item.peopleCount}}" class="ui-search compact-search"><input class="ui-search-input" value="{{query}}" placeholder="搜索" bindinput="search" confirm-type="search" aria-label="搜索姓名或备注"/><button wx:if="{{query}}" class="ui-search-clear" bindtap="clearSearch" aria-label="清空搜索"><ui-icon name="close" size="16px"/></button><ui-icon wx:else name="search" size="19px"/></view>
+  </view>
+  <view wx:if="{{item.source}}" class="muted roster-source">来自「{{item.source.name}}」第 {{item.source.round}} 轮签到</view>
+  <block wx:if="{{!item.ended && (!item.peopleCount || rosterDraft)}}">
+   <view wx:if="{{importOpen}}" class="roster muted">{{rosterDraft || rosterPlaceholder}}</view>
+   <textarea wx:else class="roster" value="{{rosterDraft}}" maxlength="70500" data-field="rosterDraft" bindinput="field" placeholder="{{rosterPlaceholder}}" disabled="{{busy}}" aria-label="手动填写人员名单，每行一人"/>
+   <button wx:if="{{rosterDraft}}" class="primary roster-save" bindtap="saveRoster" loading="{{busy}}" disabled="{{busy || importOpen}}">保存名单</button>
+  </block>
+  <view wx:if="{{item.locked}}" class="muted roster-source">{{item.ended ? '名单已锁定' : '已入名单的人员不可修改。'}}</view>
+  <view wx:for="{{shownPeople}}" wx:for-item="person" wx:key="id" class="row roster-member member">
+   <view class="copy"><view class="name">{{person.name}}</view><view wx:if="{{person.note}}" class="muted">{{person.note}}</view></view>
+   <text wx:if="{{person.won}}" class="ui-status-label">已中奖</text>
+   <button wx:if="{{!item.locked}}" class="link" data-id="{{person.id}}" bindtap="edit" disabled="{{busy}}">编辑</button>
+  </view>
+  <view wx:if="{{item.peopleCount && !shownPeople.length}}" class="empty muted">未找到匹配人员</view>
+  <button wx:if="{{moreRows}}" class="secondary" bindtap="showMoreRows">查看更多人员</button>
+ </block>
+
+ <block wx:elif="{{item && view === 'screen'}}">
+  <screen-settings name="{{item.name}}" subtitle="在电脑浏览器打开地址，实时观看抽奖。" themes="{{themes}}" selected="{{item.theme}}" owner="{{true}}"
+    busy="{{busy}}" ready="{{detailReady}}"
+    bind:choose="selectTheme" bind:copy="copyScreen"/>
+ </block>
+
+ <block wx:elif="{{item && view === 'records'}}">
+  <view class="row project-intro"><view class="heading copy">{{item.name}}</view><button class="link" bindtap="exportExcel" disabled="{{busy || !item.drawn}}"><ui-icon name="download" tone="accent" size="18px"/>导出 Excel</button></view>
+  <view class="row record-toolbar"><text class="muted">已抽 {{item.drawn}} / {{item.totalPrizes}} 名</text><button class="link" bindtap="toggleFilters" aria-expanded="{{filtersOpen}}">{{filtersOpen ? '收起' : (recordAward || query ? '已筛选' : '筛选')}}<ui-icon name="{{filtersOpen ? 'chevron-up' : 'chevron-down'}}" size="16px"/></button></view>
+  <view wx:if="{{filtersOpen}}" class="record-filters">
+   <view class="ui-search"><input class="ui-search-input" value="{{query}}" placeholder="搜索中奖姓名" bindinput="search"/><button wx:if="{{query}}" class="ui-search-clear" bindtap="clearSearch" aria-label="清空搜索"><ui-icon name="close" size="16px"/></button><ui-icon wx:else name="search" size="19px"/></view>
+   <picker range="{{recordOptions}}" value="{{recordAward}}" bindchange="changeRecordAward"><view class="picker">{{recordOptions[recordAward]}}<ui-icon name="chevron-down" size="16px"/></view></picker>
+  </view>
+  <view wx:if="{{!records.length}}" class="empty muted">{{query || recordAward ? '暂无符合条件的记录' : '暂无中奖记录'}}</view>
+  <view wx:for="{{records}}" wx:for-item="record" wx:key="id" class="member"><view class="row"><text class="name">{{record.award}}</text><text class="muted">{{record.time}}</text></view><view class="winner-names">{{record.names}}</view></view>
+  <button wx:if="{{moreRows}}" class="secondary" bindtap="showMoreRows">查看更多记录</button>
+ </block>
+
+ <block wx:elif="{{item && view === 'settings'}}">
+  <view class="create-form settings-form">
+   <label class="form-label"><text>抽奖活动名称</text><input value="{{name}}" maxlength="40" placeholder="活动名称" data-field="name" bindinput="field" disabled="{{busy || item.locked}}" aria-label="抽奖活动名称"/></label>
+   <view class="row form-section"><text class="name">奖项和开奖顺序</text><button wx:if="{{!item.locked}}" class="link" bindtap="addAward" disabled="{{busy || awards.length >= 20}}"><ui-icon name="add" size="18px" tone="accent"/>添加奖项</button></view>
+   <template is="awardFields" data="{{awards: awards, busy: busy, obscured: false, locked: item.locked}}"/>
+   <view wx:if="{{item.locked}}" class="muted award-help">活动名称、奖项和开奖顺序已锁定。</view>
+   <button wx:else class="primary" bindtap="saveSettings" loading="{{busy}}" disabled="{{busy}}">保存设置</button>
+   <button wx:if="{{detailReady}}" class="secondary" bindtap="rotate" disabled="{{busy}}">更换大屏地址</button>
+  </view>
+  <view wx:if="{{!item.drawn && !item.legacyKey}}" class="ui-project-delete">
+   <button class="ui-project-delete-button" bindtap="remove" disabled="{{busy}}"><ui-icon name="error-circle" size="16px" tone="accent"/>删除抽奖活动</button>
+  </view>
+ </block>
+</view>
+
+<view wx:if="{{importOpen}}" class="shade">
+ <view class="sheet" role="dialog" aria-label="导入签到成员">
+  <view class="row"><button class="link" bindtap="closeImport" disabled="{{busy}}">取消</button><text class="name">导入签到成员</text><button class="link affirm" bindtap="confirmImport" disabled="{{busy || !preview}}">确定</button></view>
+  <view wx:if="{{error}}" class="error" role="alert">{{error}}</view>
+  <view wx:if="{{busy && !checkins.length}}" class="empty muted" role="status">正在读取签到项…</view>
+  <view wx:elif="{{!checkins.length}}" class="empty muted">暂无可导入的本人签到项</view>
+  <block wx:else>
+   <picker range="{{checkins}}" range-key="name" value="{{projectIndex}}" bindchange="changeProject" disabled="{{busy}}"><view class="picker"><text class="copy">{{checkins[projectIndex].name}}</text><ui-icon name="chevron-down" size="16px"/></view></picker>
+   <view class="import-pickers">
+    <picker range="{{rounds}}" range-key="number" value="{{roundIndex}}" data-field="roundIndex" bindchange="changeSource" disabled="{{busy}}"><view class="picker">第 {{rounds[roundIndex].number}} 轮<ui-icon name="chevron-down" size="16px"/></view></picker>
+    <picker range="{{sources}}" value="{{scopeIndex}}" data-field="scopeIndex" bindchange="changeSource" disabled="{{busy}}"><view class="picker">{{sources[scopeIndex]}}<ui-icon name="chevron-down" size="16px"/></view></picker>
+   </view>
+   <view wx:if="{{preview}}" class="muted">已签到 {{preview.signed}} / {{preview.total}} 人 · 可导入 {{preview.people.length}} 人</view>
+   <scroll-view wx:if="{{preview.people.length}}" scroll-y class="sheet-names" aria-label="待导入名单">{{preview.names}}</scroll-view>
+   <view wx:elif="{{busy}}" class="muted" role="status">正在读取名单…</view>
+  </block>
+ </view>
+</view>
+
+<view wx:if="{{editor}}" class="shade">
+ <view class="sheet" role="dialog" aria-label="{{editor.title}}">
+  <view class="row"><view class="heading">{{editor.title}}</view><button class="link" bindtap="closeEditor" disabled="{{busy}}">关闭</button></view>
+  <view wx:if="{{error}}" class="error" role="alert">{{error}}</view>
+  <textarea wx:if="{{editor.type === 'batch'}}" value="{{editor.roster}}" maxlength="70500" data-field="editor.roster" bindinput="field" placeholder="{{rosterPlaceholder}}" disabled="{{busy}}"/>
+  <block wx:else>
+   <input value="{{editor.name}}" maxlength="40" data-field="editor.name" bindinput="field" placeholder="姓名" aria-label="姓名" disabled="{{busy}}"/>
+   <input value="{{editor.note}}" maxlength="100" data-field="editor.note" bindinput="field" placeholder="备注（选填）" aria-label="备注" disabled="{{busy}}"/>
+  </block>
+  <button class="primary" bindtap="savePerson" loading="{{busy}}" disabled="{{busy}}">保存</button>
+  <button wx:if="{{editor.type === 'add'}}" class="secondary" bindtap="batchEditor" disabled="{{busy}}">批量添加</button>
+  <button wx:if="{{editor.type === 'edit'}}" class="secondary danger" bindtap="removePerson" disabled="{{busy}}">移除人员</button>
+ </view>
+</view>
+<points-support wx:if="{{pointsNotice}}" notice="{{pointsNotice}}" bind:close="closePointsPrompt"/>

@@ -1,10 +1,10 @@
 # 慧共创
 
-慧共创是微信原生小程序，提供活动素材共创、初三成绩追踪和签到统计助手，共用微信登录与账号体系。共创支持资料收集、选材、AI 写作、文章编辑和分享；成绩模块支持多学生档案、成绩定位、趋势、复盘和云端同步；签到支持手写签名、多轮统计及 PDF 导出。
+慧共创是微信原生小程序，提供签到、积分激励、现场抽奖和 AI 排版管理，共用微信登录与账号体系。AI 排版支持资料收集、选材、文章生成、编辑和分享。签到支持手写签名、多轮统计及 PDF 导出。
 
 ## 当前状态
 
-当前代码版本为 **2.7.0**，包含成绩追踪、签到统计和积分激励。共创网页支持用姓名和设备身份登录。见 [版本状态](docs/STATUS.md) 和 [H5 共创记录](docs/h5-co-create/README.md)。
+当前工作区包含签到、积分激励、现场抽奖和 AI 排版管理。共创网页支持用姓名和设备身份登录。见 [版本状态](docs/STATUS.md) 和 [H5 共创记录](docs/h5-co-create/README.md)。
 
 根据 2026-11-19 收到的通知，**2.6.0 代码审核未通过，审核反馈被判定无效**。上一条已记录的微信正式线上版本为 2.5.5。文章共创业务数据已清空，账号、头像、点数流水、成绩和系统配置保留。详细记录见 [版本状态](docs/STATUS.md) 和 [2.6.0 发布说明](docs/device-test/release-2.6.0/README.md)。
 
@@ -12,8 +12,7 @@
 
 | 路径 | 用途 |
 | --- | --- |
-| `miniprogram/` | 小程序工程，注册首页、账号、登录页及成绩、签到、积分分包 |
-| `miniprogram/packages/grades/` | 成绩助手分包，含页面、业务服务与换算内核 |
+| `miniprogram/` | 小程序工程，包含首页、账号、登录、AI 排版及签到、积分、抽奖分包 |
 | `miniprogram/packages/incentive/` | 积分激励分包，含活动创建、成员管理与积分记录 |
 | `backend/` | Next.js 14 + TypeScript 后端，v2 API、文章分享页与管理后台 |
 | `backend/prisma/` | 数据库增量 SQL 与旧版迁移资料 |
@@ -46,16 +45,11 @@ npm --prefix backend run dev
 ```sh
 npm --prefix backend run check
 npm --prefix backend run test:all
-npm --prefix backend run test:grades:unit
 npm --prefix backend run typecheck:mini
 npm --prefix backend run build
 ```
 
-`check` 会依次运行完整 Node 回归、成绩单测、小程序类型检查和生产构建。
-
-`test:grades:unit` 独立运行主工程成绩内核与本地数据源测试，无需旧成绩助手目录。成绩数据库联调另见 [成绩助手开发与验收](docs/慧共创-成绩助手开发与验收.md)；该检查需要额外的本地测试依赖。
-
-旧独立工程已移出本仓库，作为外部历史备份；当前成绩代码和测试均在本仓库独立维护。
+`check` 会依次运行完整 Node 回归、小程序代码检查和生产构建。
 
 ## 文档与服务入口
 

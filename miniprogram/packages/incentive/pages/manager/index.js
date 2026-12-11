@@ -1,11 +1,8 @@
-const { call, requestId, networkFailure } = require('../../../../utils/v2')
+const {isPointsShortfall,showPointsSupport}=require('../../../../utils/points-support')
+const { confirmTheme } = require('../../../../utils/screen-theme')
+const { call, peek, requestId, networkFailure } = require('../../../../utils/v2')
 const titles = { home: '积分激励小管家', create: '创建积分活动', created: '创建成功', join: '凭密码进入', score: '积分管理',
   people: '成员管理', records: '积分统计与记录', settings: '更多设置', managers: '协同管理', growth: '成长规则', screen: '大屏展示' }
-const screenModes = [
-  { id: 'off', name: '不启用大屏', note: '只记录和管理积分' },
-  { id: 'points', name: '纯积分展示', note: '展示成员姓名与积分' },
-  { id: 'beast', name: '灵兽养成', note: '分配灵兽，按累计得分成长' }
-]
 const sources = ['全部来源', '手动增加', '手动扣减', '签到积分', '撤销处理']
 const rosterPlaceholder = '每行一人姓名，重名请备注，例如：\n张晓\n李悦\n王晨\n张晓（行政部）'
 const homeTabs = [{ id: 'all', label: '全部' }, { id: 'created', label: '由我创建' }, { id: 'managed', label: '协同管理' }]
@@ -13,16 +10,17 @@ const homeEmpty = { all: '还没有任何积分活动', created: '还没有创�
 const sourceKeys = ['', 'add', 'deduct', 'checkin', 'reversal']
 const modal = options => new Promise(resolve => wx.showModal({ ...options, success: resolve, fail: () => resolve({ confirm: false }) }))
 const confirm = async (title, content) => (await modal({ title, content })).confirm
-const initial = () => ({ screen: 'home', item: null, createdId: '', items: [], visibleItems: [], filter: 'all', loggedIn: false, busy: false, loading: false, error: '',
+const initial = () => ({ screen: 'home', item: null, detailReady: false, detailLoading: false, pointsNotice: null, createdId: '', items: [], visibleItems: [], filter: 'all', loggedIn: false, busy: false, loading: false, error: '',
   checkins: [], checkinIndex: 0, name: '', roster: '', selectedCheckin: null, importOpen: false, importLoading: false, importIndex: 0, code: '', query: '', people: [], picked: {}, pickedCount: 0,
   batch: false, retry: false, editor: null, records: [], more: false, stats: false, filtersOpen: false,
   recordNames: ['全部成员'], recordPerson: 0, recordSource: 0, from: '', to: '', growth: [] })
 const filterProjects = (items, filter) => filter === 'all' ? items : items.filter(item => item.owner === (filter === 'created'))
 const formatTime = at => new Date(at + 8 * 3600000).toISOString().slice(0, 16).replace('T', ' ')
 const pausesPolling = screen => ['create', 'created', 'join', 'growth'].includes(screen)
+const rosterPageSize = 60
 
 Page({
-  data: { ...initial(), titles, sources, homeTabs, homeEmpty, rosterPlaceholder, screenModes },
+  data: { ...initial(), titles, sources, homeTabs, homeEmpty, rosterPlaceholder },
   onLoad() { this.alive = true; this.epoch = 0 },
   onShow() {
     this.visible = true
@@ -45,7 +43,8 @@ Page({
   schedule() {
     clearTimeout(this.poll)
     if (this.visible && this.session && !this.data.busy && !pausesPolling(this.data.screen)) {
-      this.poll = setTimeout(() => this.refresh(), 3500)
+      const interval = this.data.screen === 'score' ? 3500 : 10000
+      this.poll = setTimeout(() => this.refresh(), interval)
     }
   },
   async onPullDownRefresh() {
@@ -53,27 +52,34 @@ Page({
   },
   async refresh(force = false) {
     if (!this.session || this.refreshing || this.data.busy) return this.schedule()
-    const { screen, item } = this.data
+    const { screen, item, detailReady } = this.data
     if (pausesPolling(screen)) return
     clearTimeout(this.poll)
     const ticket = { epoch: this.epoch, screen, id: item?.id }
     this.refreshing = ticket
     const current = () => this.alive && this.epoch === ticket.epoch && this.data.screen === screen &&
       this.data.item?.id === ticket.id && !this.data.busy && this.refreshing === ticket
-    const showLoading = force || (!item && !this.loadedHome)
+    if (!item && !this.loadedHome && !force) {
+      const cached = peek?.('incentive.list')
+      if (cached) { this.loadedHome = true; this.setItems(cached.value.items) }
+    }
+    const showLoading = !item && !this.loadedHome
     if (showLoading) this.setData({ loading: true })
+    if (item && !detailReady && !this.data.detailLoading) this.setData({ detailLoading: true, error: '' })
     try {
       if (!item) {
         const result = await call('incentive.list')
         if (current()) { this.loadedHome = true; this.setItems(result.items, this.pending ? {} : { error: '' }) }
       } else {
-        const latest = await call('incentive.get', { projectId: item.id, ...(force ? {} : { ifRevision: item.revision }) })
+        const latest = await call('incentive.get', { projectId: item.id, ...(screen === 'screen' ? { includeScreenThemes: true } : {}),
+          ...(force || !detailReady ? {} : { ifRevision: item.revision }) })
         if (!current()) return
-        if (!latest.unchanged && (latest.revision !== item.revision || force)) {
+        if (latest.unchanged && this.data.screen === 'screen' && Array.isArray(latest.screenThemes)) this.setData({ 'item.screenThemes': this.previewThemes(latest.screenThemes), 'item.screenBalance': latest.screenBalance })
+        if (!latest.unchanged && (!detailReady || latest.revision !== item.revision || force)) {
           this.setItem(latest)
           if (screen === 'records') await this.fetchRecords(false, current)
         }
-        if (current() && !this.pending && this.data.error && (force || latest.revision !== item.revision)) this.setData({ error: '' })
+        if (current() && !this.pending && this.data.error && (!detailReady || force || latest.revision !== item.revision)) this.setData({ error: '' })
       }
     } catch (error) {
       if (current()) this.handleError(error, true)
@@ -81,6 +87,7 @@ Page({
       if (this.refreshing === ticket) {
         this.refreshing = null
         if (showLoading && this.alive) this.setData({ loading: false })
+        if (this.data.detailLoading && this.alive) this.setData({ detailLoading: false })
         this.schedule()
       }
     }
@@ -106,10 +113,13 @@ Page({
     const filter = e.currentTarget.dataset.filter
     if (filter !== this.data.filter) this.setData({ filter, visibleItems: filterProjects(this.data.items, filter) })
   },
+  closePointsPrompt() { this.setData({ pointsNotice: null }) },
   handleError(error, quiet = false) {
+    if (isPointsShortfall(error)) return showPointsSupport(this)
     if (['INCENTIVE_NOT_FOUND', 'INCENTIVE_FORBIDDEN'].includes(error.code) && this.data.item) {
       this.pending = null
-      this.setData({ item: null, people: [], screen: 'home', editor: null, records: [], retry: false })
+      this.setItems(this.data.items.filter(item => item.id !== this.data.item.id))
+      this.setData({ item: null, detailReady: false, people: [], screen: 'home', editor: null, records: [], retry: false })
     }
     if (!quiet || !this.pending) this.setData({ error: error.message || '操作未完成，请重试' })
   },
@@ -131,8 +141,10 @@ Page({
     this.refreshing = null
     this.importRequest = null
     const item = extra.item || this.data.item
-    const people = screen === 'people' || screen === 'score' ? this.visiblePeople(item, screen, extra.query ?? this.data.query) : []
-    this.setData({ ...extra, screen, error: '', editor: null, loading: false, importLoading: false, people })
+    this.rosterLimit = rosterPageSize
+    const roster = screen === 'people' || screen === 'score'
+      ? this.peopleFields(item, screen, extra.query ?? this.data.query) : { people: [], morePeople: false }
+    this.setData({ detailLoading: false, ...extra, screen, error: '', pointsNotice: null, editor: null, loading: false, importLoading: false, ...roster })
     wx.pageScrollTo({ scrollTop: 0, duration: 0 })
     this.schedule()
   },
@@ -144,15 +156,16 @@ Page({
     const { screen } = this.data
     if (screen === 'home') { wx.navigateBack({ fail: () => this.home() }); return }
     if (['create', 'created', 'join', 'score'].includes(screen)) {
-      this.transition('home', { item: null, createdId: '' }); return this.refresh()
+      this.transition('home', { item: null, detailReady: false, createdId: '' }); return this.refresh()
     }
-    if (screen === 'growth') this.transition('screen')
+    if (screen === 'growth') this.transition('settings')
     else if (screen === 'managers') this.transition('settings')
     else this.transition('score')
   },
   go(e) {
     const { screen } = e.currentTarget.dataset
     if (this.data.busy || this.pending) return
+    if (this.data.screen === 'score' && !this.data.detailReady) return
     if (!this.session) return this.login()
     if (this.data.screen === 'created' && screen === 'score') {
       if (this.data.item) this.transition('score', { createdId: '' })
@@ -168,6 +181,7 @@ Page({
       return this.run(() => this.fetchRecords())
     }
     this.transition(screen)
+    if (screen === 'screen') return this.refresh()
   },
   requireName(info) {
     if (info.name) return true
@@ -255,8 +269,7 @@ Page({
       }
       const info = await call('incentive.list', { metaOnly: true })
       if (!this.requireName(info)) return
-      if (!info.enabled) throw new Error('创建积分项暂未开放')
-      if (info.balance < info.price) throw new Error('当前余额 ' + info.balance + ' 点，创建需要 ' + info.price + ' 点')
+      if (info.balance < info.price) return showPointsSupport(this, info)
       if (!await confirm('创建积分项？', '本次使用 ' + info.price + ' 点，当前余额 ' + info.balance + ' 点。')) return
       const members = checkinId ? { checkinId } : { names }
       await this.apply('incentive.create', { name, ...members, confirmPrice: info.price }, ({ id }) => {
@@ -278,7 +291,16 @@ Page({
       await this.apply('incentive.join', { code }, r => this.open(r.id, 'score'))
     })
   },
-  openRow(e) { return this.run(() => this.open(e.currentTarget.dataset.id, 'score')) },
+  openRow(e) {
+    if (this.data.busy || !this.session || this.data.screen !== 'home') return
+    const id = e.currentTarget.dataset.id, summary = this.data.items.find(item => item.id === id)
+    if (!summary) return
+    const cached = peek?.('incentive.get', { projectId: id })?.value
+    const fields = cached && cached.revision >= summary.revision ? this.itemFields(cached, {})
+      : { item: summary, detailReady: false, detailLoading: true, picked: {}, pickedCount: 0 }
+    this.transition('score', { ...fields, query: '', batch: false, code: '' })
+    return this.refresh()
+  },
   async open(id, screen) {
     const epoch = this.epoch
     const item = await call('incentive.get', { projectId: id })
@@ -289,19 +311,34 @@ Page({
   setItem(item) {
     const { screen, query, picked } = this.data
     const fields = this.itemFields(item, picked)
-    if (screen === 'people' || screen === 'score') fields.people = this.visiblePeople(item, screen, query)
+    if (screen === 'people' || screen === 'score') Object.assign(fields, this.peopleFields(item, screen, query))
     this.setData(fields)
+  },
+  previewThemes(themes) {
+    if (!themes?.some(theme => theme.preview)) return themes
+    const base = getApp().globalData.baseUrl.replace(/\/$/, '')
+    return themes.map(theme => theme.preview ? { ...theme, preview: base + theme.preview } : theme)
   },
   itemFields(item, selection) {
     const active = new Set(item.people.map(p => p.id))
     const picked = Object.fromEntries(Object.keys(selection).filter(id => active.has(id)).map(id => [id, true]))
     const recordNames = ['全部成员', ...item.recordPeople.map(p => p.name + (p.removed ? '（已移除）' : ''))]
-    return { item, picked, pickedCount: Object.keys(picked).length, recordNames }
+    return { item: { ...item, screenThemes: this.previewThemes(item.screenThemes) }, detailReady: true, picked, pickedCount: Object.keys(picked).length, recordNames }
   },
   search(e) { this.setQuery(e.detail.value) },
   clearSearch() { this.setQuery('') },
   setQuery(query) {
-    this.setData({ query, people: this.visiblePeople(this.data.item, this.data.screen, query) })
+    this.rosterLimit = rosterPageSize
+    this.setData({ query, ...this.peopleFields(this.data.item, this.data.screen, query) })
+  },
+  peopleFields(item, screen, query) {
+    const matches = this.visiblePeople(item, screen, query)
+    const limit = this.rosterLimit ?? rosterPageSize
+    return { people: matches.slice(0, limit), morePeople: matches.length > limit }
+  },
+  showMorePeople() {
+    this.rosterLimit = (this.rosterLimit ?? rosterPageSize) + rosterPageSize
+    this.setData(this.peopleFields(this.data.item, this.data.screen, this.data.query))
   },
   visiblePeople(item, screen, query) {
     const term = query.trim()
@@ -460,21 +497,30 @@ Page({
   saveGrowth() {
     return this.run(async () => {
       if (this.data.growth.some(x => !/^\d+$/.test(x))) throw new Error('请填写整数阈值')
-      await this.change('thresholds', { thresholds: this.data.growth.map(Number) }, () => this.transition('screen'))
+      await this.change('thresholds', { thresholds: this.data.growth.map(Number) }, () => this.transition('settings'))
     })
   },
-  chooseScreenMode(e) {
-    const mode = e.currentTarget.dataset.mode
-    if (mode === this.data.item.screenMode) return
+  chooseScreenTheme(e) {
+    const theme = e.detail?.theme ?? e.currentTarget.dataset.theme
+    if (theme === this.data.item.screenTheme) return
     return this.run(async () => {
-      if (mode === 'off' && !await confirm('关闭大屏？', '原大屏地址会失效，成员积分会保留。')) return
-      await this.change('screen.configure', { mode })
+      const { id, screenThemes, screenBalance } = this.data.item
+      const epoch = this.epoch, choice = screenThemes.find(option => option.id === theme)
+      if (await confirmTheme(choice, screenBalance, details => showPointsSupport(this, details)) && this.alive && this.epoch === epoch && this.data.item?.id === id) {
+        await this.change('screen.theme', { theme, confirmPrice: choice.points || 0 })
+      }
     })
   },
   copyScreen() {
     return this.run(async () => {
       const epoch = this.epoch
-      const { secret } = await call('incentive.screen.link', { projectId: this.data.item.id })
+      const projectId = this.data.item.id
+      if (!this.data.item.screenEnabled) {
+        await call('incentive.screen.enable', { projectId })
+        if (!this.alive || epoch !== this.epoch || this.data.item?.id !== projectId) return
+        await this.loadItem(projectId)
+      }
+      const { secret } = await call('incentive.screen.link', { projectId })
       if (!this.alive || epoch !== this.epoch) return
       const base = getApp().globalData.baseUrl.replace(/\/$/, '')
       wx.setClipboardData({ data: base + '/incentive-screen.html#' + secret })

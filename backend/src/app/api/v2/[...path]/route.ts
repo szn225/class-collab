@@ -1,18 +1,19 @@
+import { executeLotteryScreen as executeIndependentScreen, lotteryExport, LOTTERY_READS } from '@/lib/v2/lottery'
 import { incentiveExport, incentiveProjectsFor, incentiveScreen, incentiveScreenProject, INCENTIVE_READS } from '@/lib/v2/incentive'
-import { executeLotteryScreen } from '@/lib/v2/checkin-lottery'
+import { executeCheckinScreen } from '@/lib/v2/checkin-lottery'
 import { CHECKIN_READS } from '@/lib/v2/checkin'
 import { publicArticle } from '@/lib/v2/public-article'
 import { ADMIN_READ_COMMANDS } from '@/lib/v2/admin'
-import { timedResponse, measure } from '@/lib/v2/timing'
+import { timedResponse } from '@/lib/v2/timing'
 import { NextRequest, NextResponse } from 'next/server'
-import { executeGrades } from '@/lib/v2/grades'
 import { execute, authenticate } from '@/lib/v2/domain'
 import { AppError, ensure, token, hash, rate } from '@/lib/v2/model'
 import { readIncentiveState, readState, transaction } from '@/lib/v2/store'
 import { wechatIdentity, privateHash, adminPassword, h5Identity } from '@/lib/v2/identity'
 import { listLegacy, readLegacy, bindLegacy } from '@/lib/v2/legacy'
 import { inviteQr } from '@/lib/v2/qrcode'
-import { uploadUrl, createImageSigner, verifyUpload } from '@/lib/v2/storage'
+import { uploadUrl, createImageSigner, signedImages, verifyUpload } from '@/lib/v2/storage'
+import { materialImageLink } from '@/lib/v2/material-image-link'
 import { runTask, providerReady, cleanupUploads } from '@/lib/v2/worker'
 export const runtime='nodejs'
 export const dynamic='force-dynamic'
@@ -27,15 +28,23 @@ async function handle(request:NextRequest,{params}:{params:{path:string[]}}){
    const result=await runTask();await cleanupUploads();return response({ok:true,data:result})
   }
   ensure(request.method==='POST','请使用 POST',405)
-  const maxBody=command==='grades.workspace.save'?1600000:100000
+  if(params.path[0]==='grades')return response({ok:false,error:'接口不存在'},404)
+  const maxBody=['lottery.create','lottery.people.add'].includes(command)?400000:100000
   ensure(Number(request.headers.get('content-length')||0)<=maxBody,'请求内容过大',413)
   const raw=await request.text();ensure(Buffer.byteLength(raw)<=maxBody,'请求内容过大',413)
   let b:any;try{b=JSON.parse(raw)}catch{throw new AppError('请求格式无效')};ensure(b&&typeof b==='object'&&!Array.isArray(b),'请求格式无效')
   const c={now:Date.now(),sessionHash:hash(request.headers.get('authorization')?.replace(/^Bearer /,'')||''),source:privateHash(request.headers.get('x-forwarded-for')?.split(',')[0]||'unknown'),identity:undefined as string|undefined,sessionToken:undefined as string|undefined,adminLogin:false}
-  if(['checkin.screen.state','checkin.screen.draw'].includes(command)){
-   const run=(s:Awaited<ReturnType<typeof readState>>)=>executeLotteryScreen(s,command,b,c.sessionHash,c.now)
-   return response({ok:true,data:command==='checkin.screen.state'?run(await readState()):await transaction(run)})
+  if(command==='lottery.screen.state'||command==='lottery.screen.draw'){
+   const run=(s:Awaited<ReturnType<typeof readState>>)=>executeIndependentScreen(s,command,b,c.sessionHash,c.now)
+   return response({ok:true,data:command==='lottery.screen.state'?run(await readState()):await transaction(run)})
   }
+  if(command==='lottery.export'){
+   const state=await readState(),user=authenticate(state,c),rows=lotteryExport(state,user,b.lotteryId)
+   const {workbookXlsx}=await import('@/lib/v2/incentive-xlsx')
+   return new NextResponse(new Uint8Array(workbookXlsx([{name:'中奖记录',rows}])),{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename=lottery.xlsx','Cache-Control':'private, no-store'}})
+  }
+  if(command==='checkin.screen.state')return response({ok:true,data:executeCheckinScreen(await readState(),c.sessionHash)})
+  if(command==='checkin.screen.draw')return response({ok:false,error:'请从小程序的现场抽奖助手开奖',code:'LOTTERY_MOVED'},410)
   if(command==='incentive.screen.state')return response({ok:true,data:incentiveScreen(await readIncentiveState(s=>[incentiveScreenProject(s,b.secret)]),b.secret)})
   const readPoints=()=>readIncentiveState(s=>incentiveProjectsFor(s,authenticate(s,c)).filter(a=>!b.projectId||a.id===b.projectId))
   if(command==='incentive.export'){
@@ -44,7 +53,6 @@ async function handle(request:NextRequest,{params}:{params:{path:string[]}}){
    return new NextResponse(new Uint8Array(incentiveXlsx(data.people,data.entries)),{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':"attachment; filename=points.xlsx; filename*=UTF-8''"+encodeURIComponent(data.name+'-积分记录.xlsx'),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
   }
   if(command==='checkin.screen.open')return response({ok:false,error:'请从小程序复制本活动的大屏链接',code:'SCREEN_LINK_REQUIRED'},410)
-  if(command.startsWith('grades.')){const user=authenticate(await readState(),c);return response({ok:true,data:await measure('grades',()=>executeGrades(user.id,command,b))})}
   if(command==='public.article'){
    const article=publicArticle(await readState(),b.token);ensure(article,'文章未公开或分享已关闭',404,'SHARE_UNAVAILABLE');article.images=await Promise.all(article.images.map(async(img:any)=>({...img,url:await signedImage(img.path)})));return response({ok:true,data:article})
   }
@@ -81,14 +89,39 @@ async function handle(request:NextRequest,{params}:{params:{path:string[]}}){
   if(command==='profile.avatar.complete'){
    const s=await readState(),u=authenticate(s,c),f=s.uploads.find(x=>x.id===b.uploadId&&x.purpose==='avatar'&&x.userId===u.id&&!x.deleted&&x.expires>c.now);ensure(f,'头像凭证已失效，请重新选择',409,'AVATAR_EXPIRED');await verifyUpload(f.path,f.size,f.mime)
   }
-  const reads=new Set(['account.summary','account.articles','me','activities.list','activity.get','members.list','materials.list','articles.list','article.get','tasks.get','points.list','service.capabilities',...ADMIN_READ_COMMANDS,...CHECKIN_READS,...INCENTIVE_READS]);
+  const reads=new Set(['public.home.entries','account.summary','account.articles','me','activities.list','activity.get','members.list','materials.list','materials.preview','articles.list','article.get','tasks.get','points.list','service.capabilities',...ADMIN_READ_COMMANDS,...CHECKIN_READS,...INCENTIVE_READS,...LOTTERY_READS]);
   const read=['incentive.get','incentive.records'].includes(command)||command==='incentive.list'&&b.metaOnly!==true?readPoints:readState
   const data=reads.has(command)?execute(await read(),command,b,c):await transaction(s=>execute(s,command,b,c))
   if(command==='upload.prepare'||command==='profile.avatar.prepare')return response({ok:true,data:{...data,url:await uploadUrl(data.path)}})
   const profile=['auth.login','auth.h5Login','account.summary'].includes(command)?data.user:['me','profile.update'].includes(command)?data:command==='points.list'?data.user:null
   if(profile){const path=profile.avatarPath;delete profile.avatarPath;if(path){try{profile.avatarUrl=await signedImage(path,3600,3500);profile.avatarExpiresAt=Date.now()+3600000}catch{profile.avatarUrl='';profile.avatarExpiresAt=0}}}
   if(command==='members.list')await Promise.all(data.map(async(item:any)=>{const path=item.avatarPath;delete item.avatarPath;if(path){try{item.avatarUrl=await signedImage(path,3600,3500)}catch{item.avatarUrl=''}}}))
-  if(command==='materials.list')await Promise.all(data.items.map(async(item:any)=>{const avatarPath=item.avatarPath;delete item.avatarPath;if(avatarPath){try{item.avatarUrl=await signedImage(avatarPath,3600,3500)}catch{item.avatarUrl=''}}if(item.images)item.images=await Promise.all(item.images.map(async(img:any)=>({...img,url:await signedImage(img.path)})))}))
+  if(command==='materials.preview'){
+   const images:{path:string;url?:string}[]=data.images
+   const urls=await signedImages(images.map(image=>image.path),300)
+   for(const image of images)image.url=urls.get(image.path)||''
+  }
+  if(command==='materials.list'){
+   const items: {avatarPath?:string;avatarUrl?:string;images?:{path:string;url?:string;thumbnailUrl?:string}[]}[]=data.items
+   if(b.imageMode==='thumbnail'){
+    for(const item of items){
+     if(item.avatarPath){
+      item.avatarUrl=materialImageLink('avatar',item.avatarPath,c.now)
+      delete item.avatarPath
+     }
+     for(const image of item.images??[])image.thumbnailUrl=materialImageLink('thumbnail',image.path,c.now)
+    }
+    return response({ok:true,data})
+   }
+   const [photos,avatars]=await Promise.all([
+    signedImages(items.flatMap(item=>item.images?.map(image=>image.path)??[]),300),
+    signedImages(items.flatMap(item=>item.avatarPath?[item.avatarPath]:[]),3600)
+   ])
+   for(const item of items){
+    if(item.avatarPath){item.avatarUrl=avatars.get(item.avatarPath)||'';delete item.avatarPath}
+    for(const image of item.images??[])image.url=photos.get(image.path)||''
+   }
+  }
   if(command==='article.get'&&data)data.images=await Promise.all(data.images.map(async(img:any)=>({...img,url:await signedImage(img.path)})))
   return response({ok:true,data})
  }catch(error){if(error instanceof AppError)return response({ok:false,error:error.message,code:error.code},error.status);console.error('v2 request failed',error instanceof Error?error.name:'unknown');return response({ok:false,error:'服务暂时不可用，请稍后重试',code:'SERVICE'},503)}

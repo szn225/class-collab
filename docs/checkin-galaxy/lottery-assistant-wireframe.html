@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>慧共创 · 现场抽奖助手小程序原型</title>
+<style>
+:root{--bg:#fbf9f5;--surface:#fff;--ink:#263b37;--muted:#65736b;--line:#dde3da;--green:#245d50;--green-soft:#f0f4e9;--lavender:#f2ebfa;--lavender-line:#ded1ef;--lavender-ink:#594273}
+*{box-sizing:border-box}
+body{margin:0;background:#eeeee9;color:var(--ink);font:15px/1.5 "PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1580px;margin:auto;padding:24px}
+h1,h2,h3,p{margin:0}
+h1{font-size:24px}
+.caption{margin:4px 0 20px;color:var(--muted)}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.frame{min-width:0}
+.frame h2{font-size:15px;margin-bottom:8px}
+.phone{min-height:650px;background:var(--bg);border:1px solid #cdd6ca;border-radius:20px;overflow:hidden;scroll-margin-top:16px}
+nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;height:56px;border-bottom:1px solid var(--line);text-align:center;font-size:16px;font-weight:600}
+nav a,nav button{display:grid;place-items:center;min-height:44px}
+.icon{width:21px;height:21px;vertical-align:middle}
+.content{display:grid;align-content:start;gap:12px;padding:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+button{border:0;background:none;cursor:pointer;padding:0;text-align:inherit}
+.entry,.card,.action{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px}
+.entry{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:118px;overflow:hidden}
+.entry img.art{width:43%;height:100%;object-fit:contain;position:absolute;right:0;bottom:0;pointer-events:none}
+.entry>*:not(.art){position:relative}
+.entry h3{font-size:17px}
+.checkin{background:var(--green-soft);border-color:#ccd8c1;color:var(--green)}
+.incentive{background:#f7f1e7;border-color:#e4d8c6;color:#71583d}
+.grades{background:#eff4f8;border-color:#cedde8;color:#234d68}
+.lottery{background:var(--lavender);border-color:var(--lavender-line);color:var(--lavender-ink)}
+.entry .lottery-art{position:absolute;right:20px;top:30%;width:62px;height:62px;opacity:.85}
+.row,.line,.group{display:flex;align-items:center;gap:8px}
+.row,.line{justify-content:space-between}
+.line{width:100%;min-height:48px}
+.line + .line{border-top:1px solid var(--line)}
+.account{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.muted,small{color:var(--muted);font-size:13px}
+.badge{font-size:12px;white-space:nowrap;border-radius:12px;background:#e9f0e3;color:var(--green);padding:3px 8px}
+.badge.done{color:var(--muted);background:#eceee9}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.action{display:grid;gap:3px;min-height:88px;align-content:start;text-align:left}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{min-height:44px;flex:1;text-align:center}
+.tabs [aria-pressed=true]{color:var(--green);font-weight:600;border-bottom:2px solid var(--green)}
+.primary,.secondary{display:grid;place-items:center;min-height:44px;padding:7px 12px;border-radius:9px;text-align:center;font-weight:600}
+.primary{background:var(--green);color:white}
+.secondary{background:white;border:1px solid var(--line)}
+.card-link{display:block;width:100%}
+.card-link p{margin-top:4px}
+.menu{padding:0 12px}
+label{display:grid;gap:4px}
+input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px;background:white}
+dialog{width:min(360px,calc(100% - 24px));max-height:85vh;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);padding:0}
+dialog::backdrop{background:#263b375c}
+dialog .content{padding:14px 16px 18px}
+[hidden]{display:none!important}
+#feedback{min-height:24px}
+.migration{margin-top:16px}
+.control{display:grid;gap:8px}
+.control [disabled]{opacity:.55;cursor:default}
+@media(max-width:1279px){.board{grid-template-columns:repeat(2,minmax(0,1fr));max-width:780px}}
+@media(max-width:600px){main{padding:14px}.board{grid-template-columns:1fr}.phone{min-height:unset}}
+</style>
+<main>
+<h1>现场抽奖助手 · 小程序页面原型</h1>
+<p class="caption">点击淡紫色入口开始。活动、名单与结果均为示例。</p>
+<div class="board">
+<section class="frame">
+<h2>慧共创首页</h2>
+<div class="phone" id="hub">
+<nav aria-label="慧共创首页"><span></span>慧共创<span></span></nav>
+<div class="content">
+<div class="row account"><strong>林老师</strong><img class="icon" alt="账号设置" src="../../miniprogram/assets/ui/icons/settings-default.svg"></div>
+<div class="entry checkin"><img class="art" alt="" src="../../miniprogram/assets/redesign/checkin-line.png"><h3>签到统计助手</h3><small>现场签到　轻松统计</small><span>签到与管理 ›</span></div>
+<div class="entry incentive"><img class="art" alt="" src="../../miniprogram/assets/redesign/incentive-line.png"><h3>积分激励小管家</h3><small>管理积分　激励参与</small><span>记分与统计 ›</span></div>
+<a class="entry lottery" href="#activities"><img class="lottery-art" alt="" src="../../miniprogram/assets/ui/icons/star-default.svg"><h3>现场抽奖助手</h3><small>设置奖项　现场开奖</small><span>抽奖与管理 ›</span></a>
+<div class="entry grades"><img class="art" alt="" src="../../miniprogram/assets/redesign/grades-line.png"><h3>成绩追踪助手</h3><small>记录成绩　看见进步</small><span>记录与查看 ›</span></div>
+</div>
+</div>
+</section>
+<section class="frame">
+<h2>抽奖助手首页</h2>
+<div class="phone" id="activities">
+<nav aria-label="抽奖助手首页"><a href="#hub" aria-label="返回"><img class="icon" alt="" src="../../miniprogram/assets/ui/icons/back-default.svg"></a>现场抽奖助手<a href="#hub" aria-label="慧共创首页"><img class="icon" alt="" src="../../miniprogram/assets/ui/icons/home-default.svg"></a></nav>
+<div class="content">
+<div class="actions">
+<button class="action" data-dialog="create"><img class="icon" alt="" src="../../miniprogram/assets/ui/icons/add-accent.svg"><strong>创建抽奖活动</strong><small>配置人员与奖项</small></button>
+<button class="action" data-filter="ended"><img class="icon" alt="" src="../../miniprogram/assets/ui/icons/history-accent.svg"><strong>历史活动</strong><small>查看已结束的抽奖</small></button>
+</div>
+<div class="tabs" aria-label="活动分类"><button aria-pressed="true" data-filter="recent">最近活动</button><button aria-pressed="false" data-filter="all">全部</button><button aria-pressed="false" data-filter="ended">已结束</button></div>
+<a class="card card-link" href="#setup" data-activity="recent"><div class="row"><strong id="list-draft">教师共创工作坊</strong><span class="badge">未开始</span></div><p class="muted" id="list-draft-meta">32 位参与者 · 3 个奖项</p></a>
+<a class="card card-link" href="#onsite" data-activity="recent"><div class="row"><strong>教学交流会</strong><span class="badge">进行中</span></div><p class="muted">32 位参与者 · 3 个奖项 · 已抽 <span id="list-drawn">3</span> / 6 位</p></a>
+<button class="card card-link" data-dialog="records" data-activity="ended" hidden data-event="读书分享会"><div class="row"><strong>读书分享会</strong><span class="badge done">已结束</span></div><p class="muted">24 位参与者 · 已抽 6 / 6 位</p></button>
+</div>
+</div>
+</section>
+<section class="frame">
+<h2>活动配置</h2>
+<div class="phone" id="setup">
+<nav aria-label="活动配置"><a href="#activities" aria-label="返回"><img class="icon" alt="" src="../../miniprogram/assets/ui/icons/back-default.svg"></a>活动管理<a href="#hub" aria-label="慧共创首页"><img class="icon" alt="" src="../../miniprogram/assets/ui/icons/home-default.svg"></a></nav>
+<div class="content">
+<div class="card"><div class="row"><h3 id="draft-title">教师共创工作坊</h3><span class="badge">未开始</span></div><p class="muted" id="draft-meta">32 位参与者 · 3 个奖项</p></div>
+<div class="card menu">
+<button class="line" data-dialog="people"><span>参与人员</span><span class="muted">32 人 ›</span></button>
+<button class="line" data-dialog="awards"><span>奖项与规则</span><span class="muted">3 个奖项 ›</span></button>
+</div>
+<button class="primary" data-dialog="screen-link">开通抽奖大屏</button>
+<button class="secondary" data-dialog="create" data-event="edit">编辑活动信息</button>
+</div>
+</div>
+</section>
+<section class="frame">
+<h2>现场管理</h2>
+<div class="phone" id="onsite">
+<nav aria-label="现场管理"><a href="#activities" aria-label="返回"><img class="icon" alt="" src="../../miniprogram/assets/ui/icons/back-default.svg"></a>现场管理<a href="#hub" aria-label="慧共创首页"><img class="icon" alt="" src="../../miniprogram/assets/ui/icons/home-default.svg"></a></nav>
+<div class="content">
+<div class="card"><div class="row"><h3>教学交流会</h3><span class="badge" id="activity-badge">进行中</span></div><p class="muted">32 位参与者 · 已中奖 <span id="drawn">3</span> 位 · 待抽 <span id="remaining">3</span> 位</p></div>
+<div class="card control">
+<div class="row"><strong>现场抽奖</strong><span class="badge" id="draw-status">待开始</span></div>
+<p class="muted" id="draw-round">第 2 / 3 轮 · 二等奖 · 2 个名额</p>
+<button class="primary" id="draw-action">开始抽奖</button>
+<p class="muted" id="draw-result" role="status" hidden></p>
+</div>
+<div class="card"><div class="row"><strong>抽奖大屏</strong><span class="badge">已开通</span></div><p class="muted">电脑大屏同步显示滚动和中奖结果。</p><button class="line" data-dialog="screen-link">查看大屏链接 <span>›</span></button></div>
+<div class="card menu">
+<button class="line" data-dialog="rules-readonly">奖项与规则 <span class="muted">已锁定 ›</span></button>
+<button class="line" data-dialog="records" data-event="教学交流会">中奖记录 <span class="muted" id="record-total">3 位 ›</span></button>
+</div>
+</div>
+</div>
+</section>
+</div>
+<button class="secondary migration" data-dialog="legacy">查看签到项管理的抽奖快捷入口</button>
+</main>
+<dialog id="panel" aria-labelledby="panel-title">
+<nav><button id="panel-back" aria-label="返回"><img class="icon" alt="" src="../../miniprogram/assets/ui/icons/back-default.svg"></button><strong id="panel-title"></strong><form method="dialog"><button aria-label="关闭"><img class="icon" alt="" src="../../miniprogram/assets/ui/icons/close-default.svg"></button></form></nav>
+<div class="content" id="panel-body"></div>
+</dialog>
+<template id="create" data-title="创建抽奖活动"><form class="content" style="padding:0" id="create-form"><label>活动名称（必填）<input name="name" required maxlength="40" placeholder="例如：教师共创工作坊"></label><label>活动时间（选填）<input type="date"></label><label>活动说明（选填）<textarea rows="2"></textarea></label><button class="primary">确定创建</button></form></template>
+<template id="legacy" data-title="签到项管理"><div class="card"><strong>教学交流会签到</strong><p class="muted">第 2 轮 · 32 人已签到</p></div><button class="primary" data-dialog="legacy-current">查看原抽奖活动</button><button class="secondary" data-dialog="create" data-event="legacy">用本轮已签到人员创建抽奖</button></template>
+<template id="legacy-current" data-title="原抽奖活动"><p class="muted">教学交流会 · 原签到第 2 轮</p><p class="muted">沿用已有奖项和中奖批次。</p><a class="primary" data-close-panel href="#onsite">进入现场抽奖助手</a></template>
+<template id="people" data-title="参与人员"><div class="card menu"><button class="line" data-dialog="manual">手动添加 <span>›</span></button><button class="line" data-dialog="batch">批量导入 <span>›</span></button><button class="line" data-dialog="checkin-import">从签到项导入 <span>›</span></button></div><input type="search" aria-label="搜索人员" placeholder="搜索姓名"><div class="card"><strong>32 位参与者</strong><div class="line">林小雨 <small>签到导入 · 编辑 / 移除</small></div><div class="line">周远 <small>手动添加 · 编辑 / 移除</small></div></div></template>
+<template id="manual" data-title="手动添加"><label>姓名<input placeholder="输入参与者姓名"></label><button class="primary" data-dialog="people">保存</button></template>
+<template id="batch" data-title="批量导入"><label>粘贴名单，每行一人<textarea rows="4"></textarea></label><button class="secondary" data-preview="正式版将在此选择名单文件。">选择名单文件</button><p class="muted" id="feedback" role="status"></p><button class="primary" data-dialog="people">确认导入</button></template>
+<template id="checkin-import" data-title="从签到项导入"><label>我有管理权限的签到项<select><option>教师共创工作坊签到</option></select></label><label>参与轮次<select id="import-round"><option value="32">第 2 轮（32 人已签到）</option><option value="28">第 1 轮（28 人已签到）</option></select></label><p class="muted">导入 <strong id="import-count">32</strong> 位已签到人员。后续签到变化不会自动更新这份名单。</p><button class="primary" data-dialog="people">确认导入</button></template>
+<template id="awards" data-title="奖项与规则"><div class="card"><div class="line">幸运奖 <small>3 个名额</small></div><div class="line">二等奖 <small>2 个名额</small></div><div class="line">一等奖 <small>1 个名额</small></div></div><button class="secondary" data-dialog="award-edit">添加奖项</button><button class="secondary" data-dialog="award-order">调整抽取顺序</button><p class="muted">按设置顺序抽取。同一活动每人最多中奖一次，首次开奖后锁定名单与规则。</p></template>
+<template id="award-order" data-title="调整抽取顺序"><div class="card" id="award-order"><div class="line">幸运奖 <div class="group"><button data-move="up" aria-label="上移幸运奖">上移</button><button data-move="down" aria-label="下移幸运奖">下移</button></div></div><div class="line">二等奖 <div class="group"><button data-move="up" aria-label="上移二等奖">上移</button><button data-move="down" aria-label="下移二等奖">下移</button></div></div><div class="line">一等奖 <div class="group"><button data-move="up" aria-label="上移一等奖">上移</button><button data-move="down" aria-label="下移一等奖">下移</button></div></div></div><button class="primary" id="save-order">保存顺序</button></template>
+<template id="award-edit" data-title="添加奖项"><label>奖项名称<input placeholder="例如：一等奖"></label><label>奖品名称（选填）<input placeholder="例如：笔记本"></label><label>中奖名额<input type="number" min="1" value="1"></label><button class="primary" data-dialog="awards">保存奖项</button></template>
+<template id="rules-readonly" data-title="奖项与规则"><p class="muted">首次开奖后，名单及规则已锁定。</p><div class="card"><div class="line">幸运奖 <small>3 个名额</small></div><div class="line">二等奖 <small>2 个名额</small></div><div class="line">一等奖 <small>1 个名额</small></div></div><p class="muted">同一活动每人最多中奖一次。</p></template>
+<template id="screen-link" data-title="抽奖大屏"><p class="muted">在电脑浏览器打开大屏链接。主持人在小程序操作，大屏同步展示。</p><button class="primary" data-preview="正式版将在此复制活动专属的大屏链接。">复制抽奖大屏链接</button><details><summary>链接管理</summary><p class="muted">更换后旧链接失效，已保存的中奖记录保留。</p><button class="secondary" data-preview="正式版将在二次确认后更换链接。">作废并更换链接</button></details><p class="muted" id="feedback" role="status"></p></template>
+<template id="records" data-title="中奖记录"><strong id="record-event"></strong><div class="card"><div class="line">幸运奖 <small>第 1 批 · 3 位</small></div><p class="muted">张晓、陈晓宁、王悦</p><p class="muted">15:32 开奖</p></div><div class="card"><div class="line">二等奖 <small id="second-state">待开奖 · 2 位</small></div><p id="second-names" class="muted" hidden>刘研、周远 · 15:35 开奖</p><div class="line">一等奖 <small id="first-state">待开奖 · 1 位</small></div><p id="first-names" class="muted" hidden>宋禾 · 15:40 开奖</p></div></template>
+<script>
+const panel = document.querySelector('#panel');
+const panelBody = document.querySelector('#panel-body');
+const panelTitle = document.querySelector('#panel-title');
+const trail = [];
+const results = [
+  {name:'二等奖', winners:'刘研、周远', count:2},
+  {name:'一等奖', winners:'宋禾', count:1}
+];
+let awardOrder = ['幸运奖', '二等奖', '一等奖'];
+let nextDraw = 0;
+let drawState = 'ready';
+
+function showPanel(id, eventName) {
+  const template = document.getElementById(id);
+  panelTitle.textContent = template.dataset.title;
+  panelBody.replaceChildren(template.content.cloneNode(true));
+  if (id === 'create' && eventName === 'legacy') {
+    panelBody.querySelector('[name="name"]').value = '教学交流会抽奖';
+    const source = document.createElement('p');
+    source.className = 'muted';
+    source.textContent = '教学交流会签到 · 第 2 轮 · 32 位已签到人员';
+    panelBody.querySelector('button').before(source);
+  }
+  if (id === 'awards') {
+    const rows = Array.from(panelBody.querySelectorAll('.line'));
+    const awards = awardOrder.map(name => rows.find(row => row.firstChild.textContent.trim() === name));
+    rows[0].parentElement.replaceChildren(...awards);
+  }
+  if (id === 'award-order') {
+    const container = panelBody.querySelector('#award-order');
+    const rows = Array.from(container.children);
+    container.replaceChildren(...awardOrder.map(name => rows.find(row => row.firstChild.textContent.trim() === name)));
+  }
+  if (id === 'create' && eventName === 'edit') {
+    panelTitle.textContent = '编辑活动信息';
+    panelBody.querySelector('[name="name"]').value = document.querySelector('#draft-title').textContent;
+    panelBody.querySelector('button').textContent = '保存';
+  }
+  if (id === 'records') {
+    panelBody.querySelector('#record-event').textContent = eventName;
+    const count = eventName === '读书分享会' ? results.length : nextDraw;
+    ['second','first'].slice(0, count).forEach((key, index) => {
+      const result = results[index];
+      panelBody.querySelector('#' + key + '-state').textContent = '第 ' + (index + 2) + ' 批 · ' + result.count + ' 位';
+      panelBody.querySelector('#' + key + '-names').hidden = false;
+    });
+  }
+  if (!panel.open) panel.showModal();
+}
+
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-close-panel]')) panel.close();
+  const mover = e.target.closest('[data-move]');
+  if (mover) {
+    const row = mover.closest('.line');
+    const sibling = mover.dataset.move === 'up' ? row.previousElementSibling : row.nextElementSibling;
+    if (sibling) sibling.insertAdjacentElement(mover.dataset.move === 'up' ? 'beforebegin' : 'afterend', row);
+  }
+  if (e.target.id === 'save-order') {
+    awardOrder = Array.from(panelBody.querySelector('#award-order').children, row => row.firstChild.textContent.trim());
+    trail.pop();
+    showPanel('awards');
+  }
+  const trigger = e.target.closest('[data-dialog]');
+  const feedback = e.target.closest('[data-preview]');
+  if (trigger) {
+    const view = [trigger.dataset.dialog, trigger.dataset.event];
+    trail.push(view);
+    showPanel(...view);
+  }
+  if (feedback) panelBody.querySelector('#feedback').textContent = feedback.dataset.preview;
+  const filter = e.target.closest('[data-filter]');
+  if (filter) {
+    document.querySelectorAll('.tabs [data-filter]').forEach(item => item.setAttribute('aria-pressed', item.dataset.filter === filter.dataset.filter));
+    document.querySelectorAll('[data-activity]').forEach(item => {
+      item.hidden = filter.dataset.filter !== 'all' && filter.dataset.filter !== item.dataset.activity;
+    });
+  }
+});
+
+document.querySelector('#panel-back').addEventListener('click', () => {
+  trail.pop();
+  if (trail.length) showPanel(...trail.at(-1));
+  else panel.close();
+});
+panel.addEventListener('close', () => { trail.length = 0; });
+panelBody.addEventListener('change', e => {
+  if (e.target.id === 'import-round') panelBody.querySelector('#import-count').textContent = e.target.value;
+});
+panelBody.addEventListener('submit', e => {
+  if (e.target.id !== 'create-form') return;
+  e.preventDefault();
+  const name = new FormData(e.target).get('name').trim();
+  if (!name) return;
+  document.querySelector('#draft-title').textContent = name;
+  document.querySelector('#list-draft').textContent = name;
+  if (trail.at(-1)?.[1] !== 'edit') {
+    const imported = trail.at(-1)?.[1] === 'legacy';
+    const emptySummary = (imported ? '32' : '0') + ' 位参与者 · 0 个奖项';
+    document.querySelector('#draft-meta').textContent = emptySummary;
+    document.querySelector('#list-draft-meta').textContent = emptySummary;
+    document.querySelector('#setup [data-dialog="people"] .muted').textContent = imported ? '32 人 ›' : '待添加 ›';
+    document.querySelector('#setup [data-dialog="awards"] .muted').textContent = '待设置 ›';
+  }
+  document.querySelector('.tabs [data-filter=recent]').click();
+  panel.close();
+  location.hash = 'setup';
+});
+const drawButton = document.querySelector('#draw-action');
+const drawStatus = document.querySelector('#draw-status');
+const drawRound = document.querySelector('#draw-round');
+const drawResult = document.querySelector('#draw-result');
+drawButton.addEventListener('click', () => {
+  if (drawState === 'ready') {
+    drawState = 'rolling';
+    drawStatus.textContent = '抽奖中';
+    drawButton.textContent = '揭晓中奖者';
+    drawResult.hidden = true;
+    return;
+  }
+  if (drawState === 'rolling') {
+    const result = results[nextDraw++];
+    const total = 3 + results.slice(0, nextDraw).reduce((sum, round) => sum + round.count, 0);
+    document.querySelector('#drawn').textContent = total;
+    document.querySelector('#list-drawn').textContent = total;
+    document.querySelector('#remaining').textContent = 6 - total;
+    document.querySelector('#record-total').textContent = total + ' 位 ›';
+    drawStatus.textContent = '已揭晓';
+    drawResult.textContent = '中奖者：' + result.winners;
+    drawResult.hidden = false;
+    drawState = 'revealed';
+    drawButton.textContent = nextDraw < results.length ? '进入下一轮' : '结束抽奖';
+    return;
+  }
+  if (nextDraw < results.length) {
+    const round = results[nextDraw];
+    drawState = 'ready';
+    drawRound.textContent = '第 3 / 3 轮 · ' + round.name + ' · ' + round.count + ' 个名额';
+    drawStatus.textContent = '待开始';
+    drawButton.textContent = '开始抽奖';
+    drawResult.hidden = true;
+    return;
+  }
+  drawStatus.textContent = '全部完成';
+  drawButton.textContent = '抽奖已结束';
+  drawButton.disabled = true;
+  document.querySelector('#activity-badge').textContent = '已结束';
+  const activity = document.querySelector('[href="#onsite"][data-activity]');
+  activity.dataset.activity = 'ended';
+  activity.querySelector('.badge').textContent = '已结束';
+  document.querySelector('.tabs [aria-pressed=true]').click();
+});
+</script>
+</html>

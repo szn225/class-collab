@@ -1,27 +1,25 @@
 import { ensure, type State } from './model'
 
-// Preserve existing installations' prices. New paid actions require an explicit rule.
 export const pointRuleDefaults = {
-  checkinCreatePoints: 2, checkinCreateEnabled: true,
-  checkinScreenPoints: 3, checkinScreenEnabled: true,
-  incentiveCreatePoints: null, incentiveCreateEnabled: false
+  checkinCreatePoints: 2,
+  checkinScreenPoints: 3,
+  incentiveCreatePoints: 0,
+  lotteryCreatePoints: 0
 }
 
-export const toolPointActions = ['checkinCreate', 'checkinScreen', 'incentiveCreate'] as const
-
-type Action = 'checkinCreate' | 'checkinScreen' | 'incentiveCreate'
+export const toolPointActions = ['checkinCreate', 'checkinScreen', 'incentiveCreate', 'lotteryCreate'] as const
+type Action = typeof toolPointActions[number]
 
 export function pointRule(s: State, action: Action) {
   const key = `${action}Points` as const
-  const enabledKey = `${action}Enabled` as const
-  const price = s.config[key] === undefined ? pointRuleDefaults[key] : s.config[key]
-  const enabled = s.config[enabledKey] === undefined ? pointRuleDefaults[enabledKey] : s.config[enabledKey]
-  return { price, enabled: enabled === true && Number.isSafeInteger(price) && price >= 0 }
+  const stored = s.config[key]
+  const price = Number.isSafeInteger(stored) && stored >= 0 ? stored : pointRuleDefaults[key]
+  // Released clients still read enabled when showing the creation button.
+  return { price, enabled: true }
 }
 
 export function confirmPointRule(s: State, action: Action, confirmed: unknown, code: string) {
-  const { price, enabled } = pointRule(s, action)
-  ensure(enabled, '此功能暂未开放，请联系管理员', 409, 'POINT_RULE_DISABLED')
+  const { price } = pointRule(s, action)
   ensure(confirmed === price, `当前费用为 ${price} 点，请重新确认`, 409, code)
-  return price as number
+  return price
 }

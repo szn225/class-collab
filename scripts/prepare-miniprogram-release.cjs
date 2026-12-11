@@ -12,9 +12,8 @@ const target = fs.mkdtempSync('/private/tmp/hui-miniprogram-' + version + '-')
 const app = JSON.parse(fs.readFileSync(path.join(src, 'app.json'), 'utf8'))
 assert.equal(app.pages[0], 'pages/home/index')
 assert.ok(app.pages.includes('pages/account/index'))
-assert.ok(!app.pages.includes('pages/co-create/index') && !app.pages.includes('pages/shared-article/index'), 'Co-create pages must stay unregistered for review (source kept in repo)')
-assert.ok(fs.existsSync(path.join(src, 'pages/co-create/index.js')) && fs.existsSync(path.join(src, 'pages/shared-article/index.js')), 'Co-create source files must be preserved in repo')
-assert.equal(app.subPackages.find(p => p.root === 'packages/grades').pages.length, 6)
+assert.ok(app.pages.includes('pages/co-create/index') && app.pages.includes('pages/shared-article/index'),
+  'Co-creation entry and article sharing pages must be registered')
 function copy(relative) {
  const from = path.join(src, relative), to = path.join(target, relative)
  if (fs.statSync(from).isDirectory()) {
@@ -28,14 +27,27 @@ function copy(relative) {
  assert.ok(!relative.endsWith('.test.ts') && !relative.endsWith('.local'))
  fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to)
 }
-for (const name of ['app.js', 'app.json', 'app.wxss', 'sitemap.json', 'project.config.json', 'styles', 'components/app-nav', 'components/ui-icon', 'assets/ui', 'assets/redesign', 'config', 'utils/ai-article.js', 'utils/material-image.js', 'utils/conflict-summary.js', 'utils/v2.js', 'utils/grades.js', 'utils/auth.js']) copy(name)
+for (const name of ['app.js', 'app.json', 'app.wxss', 'sitemap.json', 'project.config.json', 'styles', 'components/app-nav', 'components/ui-icon', 'components/screen-settings', 'components/points-support', 'assets/ui', 'config', 'utils/ai-article.js', 'utils/material-image.js', 'utils/v2.js', 'utils/tool-entries.js', 'utils/screen-theme.js', 'utils/points-support.js', 'utils/auth.js']) copy(name)
 for (const page of app.pages) copy(path.dirname(page))
 for (const pack of app.subPackages) copy(pack.root)
+// Include redesign images referenced by registered screens.
+const referencedImages = new Set()
+for (const relative of fs.readdirSync(target, { recursive: true })) {
+ if (!/\.(js|ts|wxml|wxss|json)$/.test(relative)) continue
+ const content = fs.readFileSync(path.join(target, relative), 'utf8')
+ for (const [file] of content.matchAll(/assets\/redesign\/[\w.-]+\.(?:png|jpg|svg)/g)) referencedImages.add(file)
+}
+for (const image of referencedImages) copy(image)
 const configFile = path.join(target, 'project.config.json')
 const config = JSON.parse(fs.readFileSync(configFile, 'utf8'))
 assert.equal(config.appid, 'wxfd53c8b15bc8fa51'); assert.equal(config.setting.urlCheck, true)
 config.projectname = '慧共创整合版' + version
 fs.writeFileSync(configFile, JSON.stringify(config, null, 2) + '\n')
+const releaseFile = path.join(target, 'config/release.json')
+const release = JSON.parse(fs.readFileSync(releaseFile, 'utf8'))
+const releaseJson = JSON.stringify({ ...release, version }, null, 2)
+fs.writeFileSync(releaseFile, releaseJson + '\n')
+fs.writeFileSync(path.join(target, 'config/release.js'), 'module.exports = ' + releaseJson + '\n')
 const manifest = { version, appid: config.appid, entry: app.pages[0], pages: app.pages, subPackages: app.subPackages, files: {} }
 function inventory(directory) {
  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {

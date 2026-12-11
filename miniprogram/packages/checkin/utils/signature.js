@@ -1,18 +1,17 @@
 // Coordinates are stored independently of the native canvas drawing queue.
 const finite = value => typeof value === 'number' && Number.isFinite(value)
-function localPoint(touch, size, viewportRect, scroll = {}) {
-  if (!touch || !size || !(size.width > 0 && size.height > 0)) return null
-  let x = touch.x, y = touch.y
-  if (viewportRect && finite(touch.clientX) && finite(touch.clientY)) {
-    x = touch.clientX - viewportRect.left
-    y = touch.clientY - viewportRect.top
-  } else if (viewportRect && finite(touch.pageX) && finite(touch.pageY)) {
-    x = touch.pageX - (scroll.scrollLeft || 0) - viewportRect.left
-    y = touch.pageY - (scroll.scrollTop || 0) - viewportRect.top
-  }
-  if (!finite(x) || !finite(y)) return null
-  return [Math.round(Math.max(0, Math.min(1, x / size.width)) * 10000) / 10000,
-    Math.round(Math.max(0, Math.min(1, y / size.height)) * 10000) / 10000]
+function localPoint(touch, rect, scroll = {}) {
+  if (!touch || !rect || ![rect.left, rect.top, rect.width, rect.height].every(finite)
+    || rect.width <= 0 || rect.height <= 0) return null
+
+  // The input view and selector rect use the same WebView coordinates.
+  const client = finite(touch.clientX) && finite(touch.clientY)
+  const page = finite(touch.pageX) && finite(touch.pageY)
+  if (!client && !page) return null
+  const x = (client ? touch.clientX : touch.pageX - (scroll.scrollLeft || 0)) - rect.left
+  const y = (client ? touch.clientY : touch.pageY - (scroll.scrollTop || 0)) - rect.top
+  return [Math.round(Math.max(0, Math.min(1, x / rect.width)) * 10000) / 10000,
+    Math.round(Math.max(0, Math.min(1, y / rect.height)) * 10000) / 10000]
 }
 function length(strokes, size) {
   let distance = 0

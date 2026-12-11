@@ -1,5 +1,17 @@
 const signature = require('../../utils/signature')
 const {call,requestId}=require('../../../../utils/v2')
+const sameRect=(first,second)=>first&&second&&['left','top','width','height'].every(key=>
+  Number.isFinite(first[key])&&Number.isFinite(second[key])&&Math.abs(first[key]-second[key])<=1)
+
+function windowInfo(){
+ try{return (wx.getWindowInfo?wx.getWindowInfo():wx.getSystemInfoSync?.())||{}}catch{return {}}
+}
+
+function windowChanged(before,after){
+ return before&&['windowWidth','windowHeight','screenTop','pixelRatio'].some(key=>
+  Number.isFinite(before[key])&&Number.isFinite(after[key])&&before[key]!==after[key])
+}
+
 
 Page({
  data:{name:'',ready:false,canvasReady:false,hasInk:false,busy:false,error:''},
@@ -11,11 +23,12 @@ Page({
    this.setData({name:target.name,ready:true});
   });
  },
- onReady(){this.prepareCanvas()},
+ onReady(){this.canvasInitialized=true;this.prepareCanvas()},
  onResize(){if(this.alive)this.prepareCanvas()},
- onHide(){this.endStroke()},
- onUnload(){this.alive=false;this.stopInkRenderer()},
- onIdentityChanged(){this.alive=false;this.stopInkRenderer();wx.navigateBack()},
+ onShow(){this.visible=true;if(this.canvasInitialized)this.prepareCanvas()},
+ onHide(){this.visible=false;clearTimeout(this.layoutTimer);this.endStroke();this.canvasMeasurement=(this.canvasMeasurement||0)+1;this.setData({canvasReady:false})},
+ onUnload(){this.alive=false;clearTimeout(this.layoutTimer);this.canvasMeasurement=(this.canvasMeasurement||0)+1;this.stopInkRenderer()},
+ onIdentityChanged(){this.alive=false;clearTimeout(this.layoutTimer);this.canvasMeasurement=(this.canvasMeasurement||0)+1;this.stopInkRenderer();wx.navigateBack()},
  toast(title){wx.showToast({title,icon:'none'})},
  back(){
   if(this.data.busy)return;
@@ -24,24 +37,48 @@ Page({
  },
  prepareCanvas(){
   const measurement=this.canvasMeasurement=(this.canvasMeasurement||0)+1;
+  clearTimeout(this.layoutTimer);
+  this.endStroke();
   this.stopInkRenderer();
   this.ctx=null;this.setData({canvasReady:false});
-  wx.createSelectorQuery().in(this).select('#signature').fields({node:true,size:true,rect:true}).selectViewport().scrollOffset().exec(result=>{
-   const rect=result&&result[0],scroll=result&&result[1];
-   if(!this.alive||measurement!==this.canvasMeasurement)return;
-   if(!rect||!rect.node||rect.width<=0||rect.height<=0){this.setData({error:'签字画布未就绪，请点击清空重写重新加载'});return}
-   this.canvasSize={width:rect.width,height:rect.height};
-   this.canvasRect={left:rect.left,top:rect.top};this.canvasScroll=scroll||{};
-   const canvas=rect.node,ratio=wx.getWindowInfo?.().pixelRatio||1;
-   canvas.width=Math.round(rect.width*ratio);canvas.height=Math.round(rect.height*ratio);
-   this.ctx=canvas.getContext('2d');
-   this.ctx.setTransform(canvas.width/rect.width,0,0,canvas.height/rect.height,0,0);
-   this.drawInk((this.strokes||[]).flatMap(stroke=>stroke.slice(1).map((to,i)=>[stroke[i],to])));
-   this.setData({canvasReady:true});
-  })
+  const current=()=>this.alive&&measurement===this.canvasMeasurement&&this.visible!==false;
+  let previous;
+  const measure=(attempt=0)=>{
+   if(!current())return;
+   const before=windowInfo();
+   const query=wx.createSelectorQuery().in(this);
+   query.select('#signature').fields({node:true,size:true,rect:true});
+   query.select('#signature-input').boundingClientRect();
+   query.selectViewport().scrollOffset();
+   query.exec(results=>{
+    if(!current())return;
+    const [canvasRect,inputRect,scroll]=results||[], info=windowInfo();
+    const aligned=canvasRect?.node&&inputRect?.width>0&&inputRect.height>0
+     &&sameRect(canvasRect,inputRect)&&!windowChanged(before,info);
+    const scrollLeft=scroll?.scrollLeft||0,scrollTop=scroll?.scrollTop||0;
+    // Both layers may still agree on the old geometry just after rotation.
+    const stable=aligned&&previous&&sameRect(previous.inputRect,inputRect)&&sameRect(previous.canvasRect,canvasRect)
+     &&previous.scrollLeft===scrollLeft&&previous.scrollTop===scrollTop&&!windowChanged(previous.info,info);
+    if(!stable){
+     previous=aligned?{inputRect,canvasRect,scrollLeft,scrollTop,info}:null;
+     if(attempt<5)this.layoutTimer=setTimeout(()=>measure(attempt+1),60);
+     else this.setData({error:'签字区域未就绪，请点击清空重写'});
+     return;
+    }
+    const {width,height}=inputRect,canvas=canvasRect.node;
+    const ratio=Number.isFinite(info.pixelRatio)&&info.pixelRatio>0?info.pixelRatio:1;
+    this.canvasSize={width,height};this.inputRect=inputRect;this.canvasScroll=scroll||{};this.canvasWindow=info;
+    canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+    this.ctx=canvas.getContext('2d');
+    this.ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
+    this.redrawInk();
+    this.setData({canvasReady:true,error:''});
+   });
+  };
+  if(wx.nextTick)wx.nextTick(()=>measure());else measure();
  },
- point(t){return signature.localPoint(t,this.canvasSize,this.canvasRect,this.canvasScroll)},
- stopInkRenderer(){clearTimeout(this.inkTimer);this.inkTimer=null;this.inkQueue=[];this.strokeActive=false},
+ point(t){return signature.localPoint(t,this.inputRect,this.canvasScroll)},
+ stopInkRenderer(){clearTimeout(this.inkTimer);this.inkTimer=null;this.inkQueue=[];this.strokeActive=false;this.touchIdentifier=null},
  queueInk(from,to){
   this.inkQueue=this.inkQueue||[];this.inkQueue.push([from,to]);
   if(!this.inkTimer)this.inkTimer=setTimeout(()=>this.flushInk(),16)
@@ -56,22 +93,34 @@ Page({
   ctx.strokeStyle='#263B37';ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';
   ctx.beginPath();for(const [a,b]of segments){ctx.moveTo(a[0]*size.width,a[1]*size.height);ctx.lineTo(b[0]*size.width,b[1]*size.height)}ctx.stroke();
  },
+ redrawInk(){
+  if(!this.ctx)return;
+  this.ctx.clearRect(0,0,this.canvasSize.width,this.canvasSize.height);
+  this.drawInk((this.strokes||[]).flatMap(stroke=>stroke.slice(1).map((to,i)=>[stroke[i],to])));
+ },
  startStroke(e){
-  if(!this.ctx||!this.data.canvasReady||this.data.busy||!e.touches?.length)return;
-  const point=this.point(e.touches[0]);if(!point)return;
+  if(this.strokeActive||!this.ctx||!this.data.canvasReady||this.data.busy||!e.touches?.length)return;
+  if(windowChanged(this.canvasWindow,windowInfo()))return this.prepareCanvas();
+  const touch=e.touches[0];
+  const point=this.point(touch);if(!point)return;
   if(this.strokes?.length&&this.strokes[this.strokes.length-1].length===1)this.strokes.pop();
   if((this.strokes||[]).length>=100)return this.toast('笔画较多，请清空后重新签字');
-  this.pendingSign=null;this.activeStroke=[point];this.strokes=this.strokes||[];this.strokes.push(this.activeStroke);this.strokeActive=true;
+  this.pendingSign=null;this.activeStroke=[point];this.strokes=this.strokes||[];this.strokes.push(this.activeStroke);this.strokeActive=true;this.touchIdentifier=e.touches[0].identifier??null;
  },
  moveStroke(e){
   if(!this.strokeActive||this.data.busy||!e.touches?.length)return;
-  const point=this.point(e.touches[0]);if(!point)return;const previous=this.activeStroke[this.activeStroke.length-1],size=this.canvasSize;
+  const touch=this.touchIdentifier===null?e.touches[0]:e.touches.find(touch=>touch.identifier===this.touchIdentifier);
+  const point=this.point(touch);if(!point)return;const previous=this.activeStroke[this.activeStroke.length-1],size=this.canvasSize;
   const distance=Math.hypot((point[0]-previous[0])*size.width,(point[1]-previous[1])*size.height);if(distance<.5)return;
   this.activeStroke.push(point);this.queueInk(previous,point);this.inkDistance=(this.inkDistance||0)+distance;
   if(!this.data.hasInk&&this.inkDistance>=6)this.setData({hasInk:true});
   if(this.strokes.reduce((n,s)=>n+s.length,0)>=1800){this.strokes=signature.compact(this.strokes);this.activeStroke=this.strokes[this.strokes.length-1]}
  },
- endStroke(){this.strokeActive=false;clearTimeout(this.inkTimer);this.inkTimer=null;this.flushInk()},
+ endStroke(event){
+  if(this.strokeActive&&this.touchIdentifier!==null&&event?.changedTouches?.length&&
+    !event.changedTouches.some(touch=>touch.identifier===this.touchIdentifier))return;
+  this.strokeActive=false;this.touchIdentifier=null;clearTimeout(this.inkTimer);this.inkTimer=null;this.flushInk()
+ },
  clearSignature(){
   if(this.data.busy)return;this.stopInkRenderer();if(this.ctx){this.ctx.clearRect(0,0,this.canvasSize.width,this.canvasSize.height)}
   this.strokes=[];this.pendingSign=null;this.inkDistance=0;this.setData({hasInk:false});if(!this.ctx)this.prepareCanvas()

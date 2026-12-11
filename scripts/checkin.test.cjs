@@ -49,9 +49,13 @@ test('only the creator can permanently delete; stale or unconfirmed deletion is 
 });
 test('list time is the first signature of the current round and clears for a new round',()=>{
  const s=fixture(),item=create(s),get=()=>cmd(s,'owner','checkin.list').items[0];
+ const version={checkinId:item.id,ifRevision:item.revision};
+ assert.deepEqual(cmd(s,'owner','checkin.get',version),{id:item.id,revision:item.revision,unchanged:true});
+ assert.throws(()=>cmd(s,'stranger','checkin.get',version),{status:403});
  assert.equal(get().firstSignedAt,null);assert.equal(get().signed,0);
  const sign=(person,time)=>execute(s,'checkin.sign',{requestId:'first_sign_'+time,checkinId:item.id,round:1,personId:person.id,strokes,signatureRatio:.6},{now:time,sessionHash:hash('owner')});
  sign(item.people[0],now+60000);sign(item.people[1],now+120000);
+ assert.equal(cmd(s,'owner','checkin.get',version).signed,2);
  assert.equal(get().firstSignedAt,now+60000);assert.notEqual(get().firstSignedAt,get().createdAt);
  const ended=cmd(s,'owner','checkin.status',{checkinId:item.id,revision:get().revision,ended:true});
  cmd(s,'owner','checkin.round',{checkinId:item.id,revision:ended.revision});

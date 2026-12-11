@@ -1,0 +1,11 @@
+{
+  "navigationStyle": "custom",
+  "navigationBarTitleText": "现场抽奖助手",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "points-support": "/components/points-support/index",
+    "app-nav": "/components/app-nav/index",
+    "ui-icon": "/components/ui-icon/index",
+    "screen-settings": "/components/screen-settings/index"
+  }
+}

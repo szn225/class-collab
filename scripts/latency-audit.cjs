@@ -13,7 +13,6 @@ async function main(){const rows=[]
  const activities=await post('activities.list');rows.push(activities.row)
  const a=activities.data?.data?.find(a=>a.materialCount>0)
  if(a){for(const command of ['activity.get','materials.list','article.get'])rows.push((await post(command,{activityId:a.id})).row)}
- rows.push((await post('grades.students.list')).row)
  for(let i=0;i<2;i++){
   const measured=await measure('direct-hui_read-'+i,env.NEXT_PUBLIC_SUPABASE_URL+'/rest/v1/rpc/hui_read',{method:'POST',headers:{'Content-Type':'application/json',apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:'Bearer '+env.SUPABASE_SERVICE_ROLE_KEY},body:'{}'});rows.push(measured.row)
   if(i===0&&measured.data?.state){const s=measured.data.state;const summary={sections:Object.fromEntries(['users','sessions','activities','uploads','quotes','tasks','ledger','audit','cache','requests'].map(k=>[k,{count:s[k]?.length||0,bytes:Buffer.byteLength(JSON.stringify(s[k]||[]))}]))};console.log(JSON.stringify(summary));fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'state-size.json'),JSON.stringify(summary,null,2))}

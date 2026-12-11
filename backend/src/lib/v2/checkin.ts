@@ -1,4 +1,5 @@
 import { executeLotteryManagement } from './checkin-lottery'
+import { repairCheckinHistory } from './incentive'
 import { randomInt } from 'node:crypto'
 import { State, Row, ensure, text, id, record, audit } from './model'
 import { confirmPointRule, pointRule } from './point-rules'
@@ -8,7 +9,7 @@ function access(a:Row,u:Row,owner=false){ensure(a.members.some((m:Row)=>m.userId
 function currentRound(a:Row){return a.rounds[a.rounds.length-1]}
 function roundOf(a:Row,n?:unknown){const r=n===undefined?currentRound(a):a.rounds.find((r:Row)=>r.number===n);ensure(r,'签到轮次不存在',404);return r}
 function newCode(s:State,previous?:string):string{for(let i=0;i<100;i++){const code=String(randomInt(100000,1000000));if(code!==previous&&!rows(s).some(a=>a.code===code))return code}throw new Error('code allocation failed')}
-function summary(a:Row,u:Row){const r=currentRound(a),signed=r.records.length,total=r.people.length;return {id:a.id,name:a.name,description:a.description,role:a.ownerId===u.id?'created':'managed',ended:a.ended,createdAt:a.createdAt,firstSignedAt:r.records.length?Math.min(...r.records.map((record:Row)=>record.signedAt)):null,round:r.number,points:a.points,total,signed,rate:total?Math.round(signed/total*100):0,revision:a.revision}}
+function summary(a:Row,u:Row){const r=currentRound(a),signed=r.records.length,total=r.people.length;return {id:a.id,name:a.name,description:a.description,role:a.ownerId===u.id?'created':'managed',ended:a.ended,createdAt:a.createdAt,firstSignedAt:r.records.length?Math.min(...r.records.map((record:Row)=>record.signedAt)):null,round:r.number,points:a.points,total,signed,rate:total?Math.round(signed/total*100):0,screenEnabled:!!a.screenAccess,revision:a.revision}}
 function peopleView(r:Row,includeSignatures=false){const records=new Map<string,Row>(r.records.map((rec:Row)=>[rec.personId,rec]));return r.people.map((p:Row)=>{const rec=records.get(p.id);return {...p,initial:p.name.slice(0,1),signed:!!rec,signedAt:rec?.signedAt,points:rec?.points||0,recordId:rec?.id,...(includeSignatures?{strokes:rec?.strokes,signatureRatio:rec?.signatureRatio}:{})}})}
 function roundSummaries(a:Row){return a.rounds.map((r:Row)=>({number:r.number,startedAt:r.startedAt,closedAt:r.closedAt,total:r.people.length,signed:r.records.length}))}
 function attendanceTotals(rounds:Row[]){
@@ -29,7 +30,7 @@ function detail(a:Row,u:Row){
 function names(value:unknown){ensure(Array.isArray(value)&&value.length>0&&value.length<=500,'请填写 1–500 名参与人员');const list=value.map(v=>text(v,40,true));ensure(new Set(list).size===list.length,'重名人员请加部门或编号区分');return list}
 export function validateStrokes(value:unknown){ensure(Array.isArray(value)&&value.length>0&&value.length<=100,'请本人完成有效签字');let count=0;const strokes=value.map(stroke=>{ensure(Array.isArray(stroke)&&stroke.length>=2,'签字笔迹无效');count+=stroke.length;ensure(count<=2000,'签字笔迹过多，请清空后重新签字');return stroke.map(point=>{ensure(Array.isArray(point)&&point.length===2&&point.every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1),'签字坐标无效');return point.map(n=>Math.round(n*10000)/10000)})});return strokes}
 export function executeCheckin(s:State,command:string,b:Row,u:Row,now:number):any{
- if(command==='checkin.list')return {...pointRule(s,'checkinCreate'),items:rows(s).filter(a=>a.members.some((m:Row)=>m.userId===u.id&&!m.removed)).map(a=>summary(a,u)).reverse()}
+ if(command==='checkin.list')return {...pointRule(s,'checkinCreate'),viewer:{name:u.name,balance:u.balance},items:rows(s).filter(a=>a.members.some((m:Row)=>m.userId===u.id&&!m.removed)).map(a=>summary(a,u)).reverse()}
  if(command==='checkin.create'){
   ensure(u.name,'请先完善个人资料');const list=names(b.names),name=text(b.name,40,true),description=text(b.description,200),points=b.points;
   ensure(Number.isSafeInteger(points)&&points>=0&&points<=999,'签到积分需为 0–999 的整数');const price=confirmPointRule(s,'checkinCreate',b.confirmPrice,'CHECKIN_PRICE');ensure(rows(s).filter(a=>a.ownerId===u.id).length<100,'签到项数量达到上限');
@@ -45,6 +46,7 @@ export function executeCheckin(s:State,command:string,b:Row,u:Row,now:number):an
   ensure(a.ownerId===u.id,'只有创建者可以清除本项目',403,'CHECKIN_FORBIDDEN');
   ensure(b.revision===a.revision,'签到项已更新，请刷新后重新确认清除',409,'CHECKIN_CONFLICT');
   ensure(b.confirmDelete===true,'请再次确认清除本项目',400,'CHECKIN_CONFIRM');
+  repairCheckinHistory(s,(s.incentives??[]).filter(activity=>activity.checkinId===a.id));
   s.checkins=rows(s).filter(item=>item.id!==a.id);
   if(s.checkinScreens)s.checkinScreens=s.checkinScreens.filter(screen=>screen.projectId!==a.id);
   // Receipts can contain rosters. Remove their project data while retaining
@@ -58,6 +60,7 @@ export function executeCheckin(s:State,command:string,b:Row,u:Row,now:number):an
    access(a,u,true)
    return {name:a.name,owner:true,names:currentRound(a).people.map((person:Row)=>person.name)}
   }
+  if(b.ifRevision===a.revision)return {id:a.id,revision:a.revision,unchanged:true}
   return detail(a,u)
  }
  if(command==='checkin.report'&&b.round==='all'){

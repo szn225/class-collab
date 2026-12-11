@@ -6,16 +6,32 @@
   <button wx:if="{{!user}}" class="signin-link" bindtap="signIn">登录<ui-icon name="chevron-right" size="18px" tone="accent"/></button>
   <button wx:else class="account-settings" bindtap="account" aria-label="账号设置"><ui-icon name="settings" size="22px"/></button>
  </view>
- <button class="entry-card checkin" bindtap="checkin" aria-label="进入签到统计助手">
+ <button class="entry-card checkin" wx:if="{{!entries.checkin || entries.checkin.visible}}" bindtap="checkin" aria-label="进入{{entries.checkin.name || '签到统计助手'}}">
+  <view class="tool-copy">
+   <view class="entry-title">{{entries.checkin.name || '签到统计助手'}}</view>
+   <view wx:if="{{!entries.checkin || entries.checkin.description}}" class="entry-note">{{entries.checkin ? entries.checkin.description : '现场签到　轻松统计'}}</view>
+  </view>
   <image class="entry-art" src="/assets/redesign/checkin-line.png" mode="aspectFit" aria-hidden="true"/>
-  <view class="tool-copy"><view class="entry-title">签到统计助手</view><view class="entry-note">现场签到　轻松统计</view><view class="entry-action"><text>签到与管理</text><ui-icon name="chevron-right" size="18px" tone="default"/></view></view>
  </button>
- <button class="entry-card incentive-entry" bindtap="incentive" aria-label="进入积分激励小管家">
+ <button class="entry-card incentive-entry" wx:if="{{!entries.incentive || entries.incentive.visible}}" bindtap="incentive" aria-label="进入{{entries.incentive.name || '积分激励小管家'}}">
+  <view class="tool-copy">
+   <view class="entry-title">{{entries.incentive.name || '积分激励小管家'}}</view>
+   <view wx:if="{{!entries.incentive || entries.incentive.description}}" class="entry-note">{{entries.incentive ? entries.incentive.description : '管理积分　激励参与'}}</view>
+  </view>
   <image class="entry-art" src="/assets/redesign/incentive-line.png" mode="aspectFit" aria-hidden="true"/>
-  <view class="tool-copy"><view class="entry-title">积分激励小管家</view><view class="entry-note">管理积分　激励参与</view><view class="entry-action"><text>记分与统计</text><ui-icon name="chevron-right" size="18px" tone="default"/></view></view>
  </button>
- <button class="entry-card grades" bindtap="grades" aria-label="进入成绩追踪助手">
-  <image class="entry-art" src="/assets/redesign/grades-line.png" mode="aspectFit" aria-hidden="true"/>
-  <view class="tool-copy"><view class="entry-title">成绩追踪助手</view><view class="entry-note">记录成绩　看见进步</view><view class="entry-action"><text>记录与查看</text><ui-icon name="chevron-right" size="18px" tone="default"/></view></view>
+ <button class="entry-card lottery-entry" wx:if="{{!entries.lottery || entries.lottery.visible}}" bindtap="lottery" aria-label="进入{{entries.lottery.name || '现场抽奖助手'}}">
+  <view class="tool-copy">
+   <view class="entry-title">{{entries.lottery.name || '现场抽奖助手'}}</view>
+   <view wx:if="{{!entries.lottery || entries.lottery.description}}" class="entry-note">{{entries.lottery ? entries.lottery.description : '现场抽奖　精彩呈现'}}</view>
+  </view>
+  <image class="entry-art" src="/assets/redesign/lottery-line.png" mode="aspectFit" aria-hidden="true"/>
+ </button>
+ <button class="entry-card article-entry" wx:if="{{layoutPreview || entries.article.visible}}" bindtap="article" aria-label="进入{{entries.article.name || 'AI排版管理'}}">
+  <view class="tool-copy">
+   <view class="entry-title">{{entries.article.name || 'AI排版管理'}}</view>
+   <view wx:if="{{!entries.article || entries.article.description}}" class="entry-note">{{entries.article ? entries.article.description : '收集素材，生成和排版文章'}}</view>
+  </view>
+  <image class="entry-art" src="/assets/redesign/ai-layout-line.png" mode="aspectFit" aria-hidden="true"/>
  </button>
 </view>

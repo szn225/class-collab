@@ -23,7 +23,7 @@ main{position:relative;max-width:1840px;min-height:100vh;margin:auto;padding:cla
 .display-mode:not(:empty)::before{content:'·';margin-right:9px;color:#b0a794}
 h1{font-family:"Songti SC","Noto Serif CJK SC",serif;font-size:clamp(32px,4.6vw,64px);line-height:1.18;letter-spacing:.18em;margin:4px 0 0;font-weight:700;color:#f5e4bf;text-shadow:0 0 34px #dca54d3b;overflow-wrap:anywhere}
 #status{display:block;margin-top:6px;font-size:12px;letter-spacing:.08em;color:#a6a9b4}
-.rule{height:1px;background:linear-gradient(90deg,#bda16a55,#d7c39312 72%,#bda16a55)}
+.rule{height:1px;background:var(--screen-accent,linear-gradient(90deg,#bda16a55,#d7c39312 72%,#bda16a55))}
 .grid{
  --columns:5;
  display:grid;
@@ -94,7 +94,7 @@ main{padding:20px 14px;gap:14px}
 .next{font-size:9px}
 .ctrl{padding:9px 10px}}
 
-body{background:radial-gradient(ellipse at 50% 40%,#18232e 0,#0a111e 60%,#050810 100%) fixed}
+body{background:var(--screen-background,radial-gradient(ellipse at 50% 40%,#18232e 0,#0a111e 60%,#050810 100%)) fixed}
 .grid:empty{display:none}
 .actions{display:flex;align-items:center;gap:8px}
 .ctrl{min-height:36px}
@@ -111,17 +111,18 @@ body{background:radial-gradient(ellipse at 50% 40%,#18232e 0,#0a111e 60%,#050810
 .points-only .name{white-space:normal;overflow-wrap:anywhere}
 .points-only .points{color:#f5e4bf}
 </style>
+<link rel="stylesheet" href="/screen-header.css">
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <main>
  <header class="header">
   <div class="activity">
-   <div class="brand-line"><span class="brand">慧共创 · 积分激励小管家</span><span id="display-mode" class="display-mode"></span></div>
-   <h1 id="title">积分活动大屏</h1>
+   <div class="brand-line"><span class="brand screen-brand">慧共创 · 积分激励小管家</span><span id="display-mode" class="display-mode"></span></div>
+   <h1 class="screen-title" id="title">积分活动大屏</h1>
    <span id="status" role="status">正在连接…</span>
   </div>
-  <div class="actions"><button class="ctrl" id="sound" type="button" aria-pressed="false" hidden>开启音效</button><button class="ctrl" id="fullscreen" type="button">全屏展示</button></div>
+  <div class="actions"><button class="ctrl" id="sound" type="button" aria-pressed="false" hidden>开启音效</button><button class="ctrl screen-fullscreen" id="fullscreen" type="button">全屏</button></div>
  </header>
  <div class="rule" aria-hidden="true"></div>
  <p id="empty" hidden>暂无成员</p>

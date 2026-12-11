@@ -1,0 +1,111 @@
+page{background:var(--ui-bg);color:var(--ui-ink)}
+.lottery{max-width:960px;margin:0 auto;padding:16px 20px calc(28px + env(safe-area-inset-bottom))}
+.lottery button,.sheet button{min-height:44px;max-width:none;margin:0;padding:0;border:0;background:transparent;color:var(--ui-ink);font-size:15px;line-height:1.4}
+.lottery .primary,.sheet .primary{width:100%;min-height:48px;margin-top:12px;border-radius:12px;background:var(--ui-green);color:#fff;font-weight:600;gap:6px}
+.lottery .secondary,.sheet .secondary{width:100%;margin-top:4px;color:var(--ui-green)}
+.lottery .link,.sheet .link{width:auto;min-width:44px;flex:none;gap:5px;color:var(--ui-green)}
+.lottery .danger,.sheet .danger{color:var(--ui-danger)}
+.row,.tools{display:flex;align-items:center;gap:8px}
+.row{justify-content:space-between}
+.tools{flex-wrap:wrap}
+.copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.heading{font-size:22px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.section-title{font-size:19px;font-weight:600}
+.name{font-size:16px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.muted{font-size:15px;line-height:1.55;color:var(--ui-muted);overflow-wrap:anywhere}
+.card,.lottery .item-card{border:1px solid var(--ui-line);background:var(--ui-surface);border-radius:16px;padding:16px;margin:0 0 14px}
+
+.lottery-home{padding:16px 12px calc(28px + env(safe-area-inset-bottom))}
+.lottery .action-card{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:108px;padding:16px;border:1px solid #e2d9ee;border-radius:12px;background:#f2edf8;color:#625578;text-align:left}
+.action-symbol{display:flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;border:1px solid #e2d9ee;border-radius:12px;background:var(--ui-surface)}
+.action-title{font-size:18px;font-weight:650}
+.lottery-home .action-note{margin-top:8px;font-size:13px;font-weight:400;line-height:1.5;color:#625578}
+.home-tabs{display:flex;gap:8px;margin:18px 0 14px;border-bottom:1px solid var(--ui-line)}
+.lottery .home-tabs button{flex:1;width:0;min-width:0;min-height:48px;border-radius:0;border-bottom:2px solid transparent;color:var(--ui-secondary)}
+.lottery .home-tabs button.active-tab{border-bottom-color:var(--ui-green);color:var(--ui-green);font-weight:650}
+.lottery .item-card{display:block;width:100%;min-height:88px;padding:12px 18px;color:var(--ui-ink);text-align:left}
+.lottery .ended-card{color:var(--ui-muted)}
+.item-card>.row:first-child{align-items:flex-start}
+.item-card .muted{margin-top:8px}
+.card-title{font-size:18px;font-weight:650}
+.progress{height:6px;margin:12px 0 0;border-radius:8px;background:var(--ui-line-soft);overflow:hidden}
+.progress>view{height:100%;border-radius:8px;background:var(--ui-green)}
+.empty{padding:26px 0;text-align:center}
+.home-empty{display:flex;min-height:260px;flex-direction:column;align-items:center;justify-content:center;gap:24px}
+.home-empty image{display:block;width:204px;max-width:72%;height:166px}
+.create-form{max-width:600px;margin:6px auto 0}
+.form-label{display:flex;flex-direction:column;gap:8px;font-size:16px;font-weight:600}
+.required{color:var(--ui-danger)}
+.lottery input,.sheet input,.sheet textarea,.picker{box-sizing:border-box;min-height:44px;padding:0 12px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-surface);color:var(--ui-ink);font-size:16px}
+.lottery .form-label input{width:100%;height:46px}
+.form-section{margin:12px 0 6px}
+.roster{display:block;box-sizing:border-box;width:100%;height:240px;padding:13px 15px;border:1px solid var(--ui-line);border-radius:11px;background:var(--ui-surface);color:var(--ui-ink);font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.roster.imported{height:auto;min-height:200px}
+.imported-names{display:block;height:130px;margin-top:8px}
+.roster-count{margin-top:6px;text-align:right}
+.create-form .primary{margin-top:20px}
+
+.project-intro{margin:5px 0 8px}
+.project-intro .muted{margin-top:6px}
+.project-tools{display:flex;align-items:center;flex-wrap:wrap;column-gap:16px;padding-bottom:6px;border-bottom:1px solid var(--ui-line);margin-bottom:14px}
+.lottery .project-tools button{display:flex;align-items:center;justify-content:flex-start;flex:none;width:auto;gap:6px;padding-right:8px;color:var(--ui-secondary);white-space:nowrap}
+@media(max-width:360px){.project-tools{column-gap:10px}}
+.lottery .ui-display-entry{flex:none;width:auto;min-height:44px;padding:0 12px;gap:6px;border-radius:9px;background:#E9F0E3;color:var(--ui-green);white-space:nowrap}
+.project-tools{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:0 10px;margin-bottom:12px;padding-bottom:4px;border-bottom:1px solid var(--ui-line)}
+.project-tools button{width:auto;flex:none;justify-content:flex-start;gap:5px;color:var(--ui-secondary);white-space:nowrap}
+.progress-card .progress{height:9px;margin-top:14px}
+.progress-header{margin-bottom:6px}
+.stats{display:flex;justify-content:space-around;gap:8px}
+.stats>view{display:flex;flex-direction:column;align-items:center;color:var(--ui-muted);font-size:15px}
+.stats text{font-size:30px;font-weight:650;line-height:1.45;color:var(--ui-ink)}
+.member{min-height:52px;padding:8px 0;border-bottom:1px solid var(--ui-line-soft)}
+.member:last-child{border-bottom:0}
+.card .member:first-child{padding-top:0}
+.card .member:last-child{padding-bottom:0}
+.progress-awards .member{min-height:62px;padding:12px 0}
+.progress-awards .member>.muted{white-space:nowrap}
+.progress-awards .member .copy .muted{margin-top:5px}
+.roster-toolbar{flex-wrap:wrap;margin-bottom:8px}
+.populated-roster{padding-bottom:10px;border-bottom:1px solid var(--ui-line)}
+.roster-toolbar .add-person{padding:0 7px;border-radius:8px;background:#E9F0E3;font-weight:600}
+.compact-search{flex:0 1 136px;min-width:98px}
+.lottery .ui-search-clear{width:44px;min-width:44px;margin-right:-9px}
+.roster-source{padding:8px 0}
+.roster-member{min-height:68px}
+.roster-save{margin-bottom:10px}
+.award-help{margin-bottom:10px}
+.award-row{padding:10px 12px 12px;margin-bottom:8px}
+.award-layout{display:grid;grid-template-columns:22px minmax(0,1fr) 48px 16px 44px;align-items:center;gap:6px}
+.award-layout input{width:100%;min-width:0;padding:0 7px}
+.award-layout input[type=number]{padding:0 4px;text-align:center}
+.award-order{border-radius:6px;background:var(--ui-green-soft);color:var(--ui-green);text-align:center}
+.award-prize{width:calc(100% - 28px);margin:7px 0 0 28px}
+.screen-card .muted{margin-top:6px}
+.record-toolbar{padding:0 0 5px;border-bottom:1px solid var(--ui-line)}
+.record-filters{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0}
+.record-filters .ui-search{flex:1 1 170px}
+.record-filters picker{flex:1 1 120px}
+.winner-names{padding:5px 0;overflow-wrap:anywhere}
+.notice,.error{padding:9px 12px;margin:8px 0;border-radius:8px;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.notice{background:var(--ui-warn-soft);color:var(--ui-warn)}
+.error{border-left:3px solid var(--ui-danger);background:var(--ui-danger-soft);color:var(--ui-danger)}
+.error .link{margin-left:10px}
+
+.shade{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;background:rgba(20,35,28,.42)}
+.sheet{display:flex;flex-direction:column;gap:10px;box-sizing:border-box;width:100%;max-height:82vh;overflow:auto;margin:0 auto;padding:16px 20px calc(18px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;background:var(--ui-surface)}
+.sheet textarea{width:100%;height:112px;padding:10px 12px}
+.sheet .affirm{font-weight:650}
+.sheet-names{height:94px;color:var(--ui-ink);font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+.picker{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#E9F0E3}
+.import-pickers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:650px){.lottery{padding-right:32px;padding-left:32px}.sheet{max-width:600px}}
+@media(max-width:350px){.lottery,.sheet{padding-right:14px;padding-left:14px}.compact-search{flex-basis:112px}.award-layout{grid-template-columns:20px minmax(0,1fr) 40px 16px 44px;gap:4px}.award-prize{width:calc(100% - 24px);margin-left:24px}}
+
+.award-layout.award-locked{grid-template-columns:22px minmax(0,1fr) 58px 16px}
+
+.scene-options{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.lottery .scene-option{width:100%;min-height:59px;padding:8px 10px;gap:10px;justify-content:flex-start;border:1px solid var(--ui-line);border-radius:10px;text-align:left}
+.lottery .scene-option.selected-scene{border-color:var(--ui-green-line);background:var(--ui-green-soft)}
+.scene-swatch{width:46px;height:36px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:6px;background:radial-gradient(ellipse,#395c94,#101a30 72%)}
+.scene-swatch.purple{background:radial-gradient(ellipse,#7943a7,#220d39 72%)}
+.scene-swatch view{width:7px;height:7px;border-radius:50%;background:#ffdc94;box-shadow:0 0 7px #ffdc94}

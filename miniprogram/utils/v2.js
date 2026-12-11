@@ -7,9 +7,9 @@ function networkFailure(error) {
 }
 const requestId = () => 'r_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 14)
 // Share only simultaneous reads, never settled results or mutations/quotes.
-const reads=new Set(['account.summary','account.articles','public.article','me','activities.list','activity.get','materials.list','members.list','article.get','articles.list','points.list','grades.students.list','grades.workspace.get','checkin.list','checkin.get','checkin.report','checkin.lottery.get','checkin.lottery.link','incentive.list','incentive.get','incentive.checkins','incentive.records','incentive.screen.link'])
+const reads=new Set(['public.home.entries','account.summary','account.articles','public.article','me','activities.list','activity.get','materials.list','materials.preview','members.list','article.get','articles.list','points.list','checkin.list','checkin.get','checkin.report','checkin.lottery.get','checkin.lottery.link','incentive.list','incentive.get','incentive.checkins','incentive.records','incentive.screen.link','lottery.list','lottery.get','lottery.checkins','lottery.checkin.quote','lottery.import.preview','lottery.screen.link'])
 const inflight=new Map(),snapshots=new Map()
-const snapshotReads=new Set(['activities.list','activity.get','materials.list','article.get','account.articles'])
+const snapshotReads=new Set(['activities.list','activity.get','materials.list','article.get','account.summary','account.articles','checkin.list','checkin.get','incentive.list','incentive.get','lottery.list','lottery.get'])
 const stableImages=new Map()
 let imageScope=''
 function stabilizeImages(value,scope){
@@ -34,21 +34,23 @@ function clearSnapshots(){snapshotEpoch++;snapshots.clear()}
 
 function call(command, data = {}, operationId) {
   const app = getApp()
-  const sessionToken = app.globalData.sessionToken || ''
+  const {baseUrl} = app.globalData, sessionToken = app.globalData.sessionToken || ''
   if(!reads.has(command)){inflight.clear();clearSnapshots()}
   const epoch=snapshotEpoch
-  const key=reads.has(command)&&!operationId?JSON.stringify([app.globalData.baseUrl,sessionToken,command,data]):null
+  const key=reads.has(command)&&!operationId?JSON.stringify([baseUrl,sessionToken,command,data]):null
+  const cacheable=key&&sessionToken&&snapshotReads.has(command)&&data.ifRevision===undefined
   // Clone results because callers decorate article/material objects in place.
   const copy=value=>value===undefined?value:JSON.parse(JSON.stringify(value))
   if(key&&inflight.has(key))return inflight.get(key).then(copy)
   const request=new Promise((resolve, reject) => {
     wx.request({
-      url: app.globalData.baseUrl + '/api/v2/' + command.replace(/\./g, '/'), method: 'POST',
+      url: baseUrl + '/api/v2/' + command.replace(/\./g, '/'), method: 'POST',
       data: { ...data, requestId: operationId || requestId() }, timeout: command === 'task.run' ? 300000 : 25000,
       header: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sessionToken },
       success(res) {
         if ((app.globalData.sessionToken || '') !== sessionToken) return reject(new Error('账号已切换，请重新操作'))
-        if (res.statusCode >= 200 && res.statusCode < 300 && res.data && res.data.ok){stabilizeImages(res.data.data,JSON.stringify([app.globalData.baseUrl,sessionToken]));if(key&&snapshotReads.has(command)&&epoch===snapshotEpoch){snapshots.set(key,{value:clone(res.data.data),at:Date.now()});if(snapshots.size>60)snapshots.delete(snapshots.keys().next().value)}return resolve(res.data.data)}
+        if (app.globalData.baseUrl !== baseUrl) return reject(new Error('服务已切换，请重新操作'))
+        if (res.statusCode >= 200 && res.statusCode < 300 && res.data && res.data.ok){stabilizeImages(res.data.data,JSON.stringify([baseUrl,sessionToken]));if(cacheable&&epoch===snapshotEpoch){snapshots.set(key,{value:clone(res.data.data),at:Date.now()});if(snapshots.size>60)snapshots.delete(snapshots.keys().next().value)}return resolve(res.data.data)}
         if([401,403,404].includes(res.statusCode))clearSnapshots()
         const error = new Error(res.data && res.data.error || '服务暂不可用，请稍后重试')
         error.status = res.statusCode; error.code = res.data && res.data.code; error.command=command

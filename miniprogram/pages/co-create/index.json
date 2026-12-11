@@ -1,7 +1,8 @@
 {
-  "navigationBarTitleText": "慧共创",
+  "navigationBarTitleText": "AI排版管理",
   "enablePullDownRefresh": true,
   "usingComponents": {
+    "points-support": "/components/points-support/index",
     "app-nav": "/components/app-nav/index",
     "ui-icon": "/components/ui-icon/index"
   },

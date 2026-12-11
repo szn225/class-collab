@@ -1,6 +1,8 @@
 <view class="signature-page">
  <text class="watermark">{{name}}</text>
- <canvas type="2d" id="signature" class="signature-canvas" disable-scroll="{{true}}" catchtouchstart="startStroke" catchtouchmove="moveStroke" catchtouchend="endStroke" catchtouchcancel="endStroke"/>
+ <canvas type="2d" id="signature" class="signature-canvas" aria-hidden="true"/>
+ <view id="signature-input" class="signature-input" aria-label="手写签字区域" catchtouchstart="startStroke"
+  catchtouchmove="moveStroke" catchtouchend="endStroke" catchtouchcancel="endStroke"/>
  <view class="signature-controls">
   <button class="signature-back" bindtap="back" disabled="{{busy}}">返回</button>
   <text wx:if="{{error}}" class="signature-status" role="alert">{{error}}</text>

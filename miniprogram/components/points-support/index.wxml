@@ -1,0 +1,20 @@
+<template name="support-action">
+ <view class="support-message">{{host ? '请联系线上客服，协助活动发起人获得点数。' : '请联系线上客服获得点数。'}}</view>
+ <view class="support-actions">
+  <button class="support-contact" open-type="contact" binderror="supportError">获得点数</button>
+  <button wx:if="{{!inline}}" class="support-close" bindtap="close">稍后再说</button>
+ </view>
+</template>
+
+<view wx:if="{{inline}}" class="points-inline">
+ <view class="support-title">{{host ? '活动发起人点数不足' : '可用点数不足'}}</view>
+ <template is="support-action" data="{{host:host, inline:true}}"/>
+ <slot/>
+</view>
+<view wx:elif="{{notice}}" class="points-mask" catchtouchmove="preventScroll">
+ <view class="points-dialog" role="dialog" aria-label="可用点数不足">
+  <view class="support-title">{{notice.host ? '活动发起人点数不足' : '可用点数不足'}}</view>
+  <view wx:if="{{notice.price != null}}" class="support-message">本次需要 {{notice.price}} 点<text wx:if="{{notice.balance != null}}">，当前可用 {{notice.balance}} 点</text>。</view>
+  <template is="support-action" data="{{host:notice.host, inline:false}}"/>
+ </view>
+</view>

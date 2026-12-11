@@ -1,3 +1,4 @@
+import type { Lottery } from './lottery'
 export const imageDefaults = {maxActivityImages:20,maxImages:3}
 export function imageLimits(s:State){return {maxActivityImages:s.config.maxActivityImages??imageDefaults.maxActivityImages,maxImages:Math.min(s.config.maxImages??3,3)}}
 import { billingDefaults, pointUnits } from './billing'
@@ -5,6 +6,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 export type Row = Record<string, any>
 export interface State {
   incentives?: Row[];
+  lotteries?: Lottery[];
   pointRuleChanges?: Record<string, { actor: string; at: number }>;
   checkins?: Row[];
   checkinScreens?: Row[];
@@ -49,7 +51,7 @@ export function activityView(a: Row, uid: string, s: State) {
  const m = member(a, uid), manager = m.role !== 'participant', readable = articleForRole(a,m.role)
  return { imageLimit: imageLimits(s).maxActivityImages, batchImageLimit: imageLimits(s).maxImages, imageCount: s.uploads.filter(x=>x.activityId===a.id&&!x.deleted&&x.used).length, id: a.id, name: a.name, description: a.description, announcement: a.announcement, status: a.status, revision: a.revision,
    formed:!!a.finalId, role: m.role, aiAuthorized: m.role === 'owner' || !!m.ai, aiPaused: a.aiPaused,
-   inviteCode: manager ? a.inviteCode : undefined, memberCount: a.members.filter((x: Row) => !x.removed).length,
+   inviteCode: manager ? a.inviteCode : undefined, ...(manager&&a.writingPreferences?{writingPreferences:a.writingPreferences}:{}), memberCount: a.members.filter((x: Row) => !x.removed).length,
    materialCount: a.materials.filter((x: Row) => !x.withdrawn).length, articleStatus: readable?.status==='draft'?'draft':a.publishedVersion===a.finalId&&a.publishedAt?'published':a.finalId?'final':'none',
    latestTask: manager ? s.tasks.filter(t=>t.activityId===a.id).slice(-1).map(t=>({id:t.id,stage:t.stage}))[0] : undefined,
    ownerName: s.users.find(u => u.id === a.ownerId)?.name, ownerBalance: manager ? s.users.find(u => u.id === a.ownerId)?.balance : undefined }

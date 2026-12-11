@@ -17,6 +17,22 @@ const created=command(owner,'activity.create',{name:'共创活动',description:'
 check('any authenticated user can create and becomes activity owner',()=>{assert.equal(created.role,'owner');assert.equal(a.members.length,1);assert.deepEqual(a.materials,[]);assert.deepEqual(a.versions,[])})
 command(participant,'activity.join',{inviteCode:created.inviteCode});command(collaborator,'activity.join',{inviteCode:created.inviteCode})
 check('participant cannot modify activity or call AI',()=>{assert.throws(()=>command(participant,'activity.update',{...activity,name:'篡改'}),e=>e.status===403);assert.throws(()=>command(participant,'task.quote',{...activity,mode:'smart'}),e=>e.status===403)})
+check('layout projects persist editable writing preferences and keep them private to managers',()=>{
+ const fixture=structuredClone(s)
+ const call=(user,name,body)=>execute(fixture,name,{requestId:'layout_preferences_'+(++n),...body},user)
+ const writingPreferences={length:1200,tone:'正式纪实',focus:'保留活动地点'}
+ const project=call(owner,'activity.create',{name:'排版主题',writingPreferences})
+ const body={activityId:project.id}
+ assert.equal(project.description,'')
+ assert.deepEqual(project.writingPreferences,writingPreferences)
+ assert.equal(call(participant,'activity.join',{inviteCode:project.inviteCode}).writingPreferences,undefined)
+ const updated={length:500,tone:'自然温暖',focus:''}
+ call(owner,'activity.update',{...body,writingPreferences:updated})
+ assert.deepEqual(call(owner,'activity.get',body).writingPreferences,updated)
+ assert.equal(call(participant,'activity.get',body).writingPreferences,undefined)
+ assert.throws(()=>call(owner,'activity.update',{...body,writingPreferences:{...updated,length:600}}),{status:400})
+ assert.equal(call(owner,'activity.get',activity).description,'活动说明')
+})
 command(owner,'member.update',{...activity,userId:third.user.id,role:'collaborator',ai:false})
 check('collaborator needs explicit point authorization',()=>assert.throws(()=>command(collaborator,'task.quote',{...activity,mode:'smart'}),e=>e.status===403))
 const send={...activity,text:'真实活动记录',uploadIds:[],requestId:'same_material_request'};const m=command(participant,'material.send',send)

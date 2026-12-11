@@ -46,7 +46,7 @@ test('creation loads check-ins on demand and shows a retryable success page befo
       showModal: options => options.success({ confirm: true }),
       setClipboardData: options => { copied = options.data }
     },
-    require: () => ({
+    require: name => name.endsWith('/points-support') ? require('../miniprogram/utils/points-support') : ({
       requestId: () => 'create_from_form',
       call(command, fields) {
         requests.push(command)
@@ -163,10 +163,10 @@ test('record pages preserve newest-first order and the extra match determines wh
   assert.deepEqual(own(s, 'incentive.records', { ...filters, to: now }), { items: [], more: false })
 })
 
-test('creation requires a configured price and CAS retries charge only once', async () => {
+test('creation validates price and CAS retries charge only once', async () => {
   const seed = fixture()
   const body = { name: '积分活动', names: ['甲'], confirmPrice: 3, requestId: 'stable_create_request' }
-  assert.throws(() => own(seed, 'incentive.create', body), { code: 'POINT_RULE_DISABLED' })
+  assert.throws(() => own(seed, 'incentive.create', body), { code: 'INCENTIVE_PRICE' })
   configure(seed, 4)
   assert.throws(() => own(seed, 'incentive.create', body), { code: 'INCENTIVE_PRICE' })
   assert.equal(seed.users[0].balance, 12)
@@ -273,14 +273,45 @@ test('check-in association uses stable identities, ignores retired activity stat
   assert.equal(own(s, 'incentive.records', { projectId, source: 'checkin' }).items.filter(e => !e.voidedBy).length, 4)
 })
 
-test('screen modes are opt-in, preserve balances and legacy links, and do not expose beasts in points mode', () => {
+test('deleting or unlinking a check-in preserves pending historical points without duplicating existing entries', () => {
+  for (const action of ['checkin.delete', 'incentive.unlink']) {
+    const s = fixture()
+    const checkin = own(s, 'checkin.create', { name: '历史签到', names: ['待补录', '已入账'], points: 10, confirmPrice: 2 })
+    const sign = person => own(s, 'checkin.sign', {
+      checkinId: checkin.id, round: 1, personId: person.id,
+      strokes: [[[.1, .2], [.3, .7]]], signatureRatio: 1
+    })
+    const missing = sign(checkin.people[0])
+    const projectId = own(s, 'incentive.create', { name: '旧关联', confirmPrice: 0, checkinId: checkin.id }).id
+    const existing = sign(checkin.people[1])
+    const activity = s.incentives[0]
+    // Simulate a project linked before automatic historical backfill existed.
+    delete activity.checkinHistorySynced
+    activity.entries = activity.entries.filter(entry => entry.checkinRecord !== missing.recordId)
+
+    const requestId = 'detach_history_' + action.replace('.', '_')
+    const body = action === 'checkin.delete'
+      ? { checkinId: checkin.id, revision: existing.item.revision, confirmDelete: true, requestId }
+      : { projectId, revision: activity.revision, requestId }
+    own(s, action, body)
+    own(s, action, body)
+
+    const result = get(s, projectId)
+    assert.equal(result.checkinId, null, action)
+    assert.deepEqual(result.people.map(person => person.score), [10, 10], action)
+    assert.deepEqual(activity.entries.map(entry => entry.checkinRecord), [missing.recordId, existing.recordId], action)
+  }
+})
+
+test('the default points screen preserves balances and legacy links and do not expose beasts in points mode', () => {
   const s = fixture()
   configure(s, 0)
   const id = own(s, 'incentive.create', { name: '成人活动', confirmPrice: 0, names: ['甲'] }).id
   let activity = get(s, id)
   assert.equal(activity.screenMode, 'off')
   assert.equal(s.incentives[0].people[0].beast, null)
-  assert.throws(() => own(s, 'incentive.screen.enable', { projectId: id }), /先选择大屏展示方式/)
+  assert.equal(activity.screenReady, true)
+  assert.equal(own(s, 'incentive.screen.enable', { projectId: id }).id, id)
   const personId = activity.people[0].id
   update(s, id, 'score', { personIds: [personId], delta: 30 })
   update(s, id, 'screen.configure', { mode: 'points' })
